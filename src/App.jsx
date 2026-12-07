@@ -3,6 +3,8 @@ import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import './i18n'
 import Gods from './Gods'
+import { newGods } from './godsData'
+import { Artifacts, Weapons, Worlds } from './Showcase'
 
 const LANGS = [
   ['uk', 'UA'],
@@ -118,6 +120,10 @@ export default function App() {
         <a className="brand" href="#top">⚜ {t('brand')}</a>
         <nav>
           <a href="#gods">{t('nav.gods')}</a>
+          <a href="#new-gods">{t('nav.newGods')}</a>
+          <a href="#artifacts">{t('nav.artifacts')}</a>
+          <a href="#weapons">{t('nav.weapons')}</a>
+          <a href="#worlds">{t('nav.worlds')}</a>
           <a href="#dice">{t('nav.dice')}</a>
         </nav>
         <LangSwitch />
@@ -134,6 +140,10 @@ export default function App() {
         </section>
 
         <Gods />
+        <Gods list={newGods} anchor="new-gods" titleKey="newTitle" />
+        <Artifacts />
+        <Weapons />
+        <Worlds />
 
         <footer>{t('footer')}</footer>
       </div>
