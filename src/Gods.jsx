@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { gods, ui } from './godsData'
 import { lore } from './lore'
+import { perks, pick, pui } from './perks'
 import './gods.css'
 
 // Картинки лежать у src/assets/gods. Регістр, пробіли, підкреслення й розширення (.jpg/.png) не важливі.
@@ -52,17 +53,65 @@ export default function Gods() {
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: calm ? 'auto' : 'smooth' })
   }
 
-  // Close on Esc and lock page scroll while the modal is open
+  const [die, setDie] = useState({ n: 20, spin: 0, rolling: false })
+  const [result, setResult] = useState(null)
+  const timer = useRef(null)
+
+  const stopRoll = () => {
+    clearInterval(timer.current)
+    setDie((d) => ({ ...d, rolling: false }))
+    setResult(null)
+  }
+  const close = () => {
+    stopRoll()
+    setSel(null)
+  }
+  const go = (dir) => {
+    const i = gods.findIndex((g) => g.id === sel.id)
+    stopRoll()
+    setSel(gods[(i + dir + gods.length) % gods.length])
+  }
+
+  // d20: 11–20 = баф, 1–10 = дебаф; який саме з трьох, залежить від числа
+  const roll = () => {
+    if (die.rolling) return
+    const n = Math.ceil(Math.random() * 20)
+    const id = sel.id
+    setResult(null)
+    setDie((d) => ({ ...d, rolling: true, spin: d.spin + 720 }))
+    let i = 0
+    timer.current = setInterval(() => {
+      if (++i > 10) {
+        clearInterval(timer.current)
+        const type = n > 10 ? 'buff' : 'debuff'
+        setDie((d) => ({ ...d, n, rolling: false }))
+        setResult({ type, n, perk: pick(perks[id][type][(n - 1) % 3], l) })
+      } else {
+        setDie((d) => ({ ...d, n: Math.ceil(Math.random() * 20) }))
+      }
+    }, 80)
+  }
+
+  useEffect(() => () => clearInterval(timer.current), [])
+
+  // Esc closes (first the result window), arrows switch gods; page scroll is locked while open
   useEffect(() => {
     if (!sel) return
-    const onKey = (e) => e.key === 'Escape' && setSel(null)
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (result) setResult(null)
+        else close()
+      }
+      if (e.key === 'ArrowLeft') go(-1)
+      if (e.key === 'ArrowRight') go(1)
+    }
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
     }
-  }, [sel])
+  }, [sel, result])
 
   return (
     <section className="about gods" id="gods">
@@ -106,7 +155,7 @@ export default function Gods() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setSel(null)}
+              onClick={close}
             >
               <motion.div
                 className="g-modal"
@@ -119,14 +168,90 @@ export default function Gods() {
                 transition={{ duration: 0.35, ease: 'easeOut' }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <button className="g-close" onClick={() => setSel(null)} aria-label={ui[l].close}>✕</button>
-                <h3>{sel.name}</h3>
-                <p className="g-role">{sel[l].role}</p>
-                <div className="g-lore">
-                  {loreOf(sel, l).map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </div>
+                <button className="g-close" onClick={close} aria-label={ui[l].close}>✕</button>
+                <button className="g-nav g-arrow g-arrow-prev" onClick={() => go(-1)} aria-label={pui[l].prev}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+                </button>
+                <button className="g-nav g-arrow g-arrow-next" onClick={() => go(1)} aria-label={pui[l].next}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+                </button>
+
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={sel.id}
+                    className="g-body"
+                    initial={{ opacity: 0, x: 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -24 }}
+                    transition={{ duration: 0.22 }}
+                  >
+                    <figure className="g-portrait">
+                      <span className="g-sym">{sel.symbol}</span>
+                      {pic(sel.image) && <img src={pic(sel.image)} alt={sel.name} />}
+                    </figure>
+                    <div className="g-text">
+                      <div className="g-head">
+                        <div>
+                          <h3>{sel.name}</h3>
+                          <p className="g-role">{sel[l].role}</p>
+                        </div>
+                        {perks[sel.id] && (
+                          <div className="g-dicebox">
+                            <motion.button
+                              className="g-die"
+                              onClick={roll}
+                              title={pui[l].rule}
+                              aria-label={pui[l].roll}
+                              animate={{ rotate: die.spin }}
+                              transition={{ duration: 0.9, ease: 'easeInOut' }}
+                              whileHover={{ scale: 1.08 }}
+                              whileTap={{ scale: 0.92 }}
+                            >
+                              <svg viewBox="0 0 100 100">
+                                <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" fill="#1d1033" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+                                <polygon points="50,24 77,68 23,68" fill="none" stroke="currentColor" strokeWidth="2" />
+                                <text x="50" y="59" textAnchor="middle" fontSize="26" fill="currentColor">{die.n}</text>
+                              </svg>
+                            </motion.button>
+                            <span className="g-die-cap">{pui[l].roll}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="g-lore">
+                        {loreOf(sel, l).map((p, i) => (
+                          <p key={i}>{p}</p>
+                        ))}
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+
+                <AnimatePresence>
+                  {result && (
+                    <motion.div
+                      className="g-result-wrap"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      onClick={() => setResult(null)}
+                    >
+                      <motion.div
+                        className={`g-result ${result.type}`}
+                        initial={{ opacity: 0, scale: 0.9, y: 12 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.3, ease: 'easeOut' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <p className="g-kind">{pui[l][result.type]} · d20 = {result.n}</p>
+                        <h4>{result.perk[0]}</h4>
+                        <p className="g-desc">{result.perk[1]}</p>
+                        <small>{pui[l].note}</small>
+                        <button onClick={() => setResult(null)}>{pui[l].close}</button>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             </motion.div>
           )}

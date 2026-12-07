@@ -85,3 +85,56 @@
   .g-track { padding-inline: 20px; scroll-padding-inline: 20px; }
   .g-modal { padding: 28px 22px 22px; }
 }
+
+/* ---- God window v2: portrait beside the lore, arrows, d20 and result popup ---- */
+.g-modal { width: min(980px, 100%); height: min(640px, 88vh); max-height: none; padding: 28px; }
+.g-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(180px, 280px) 1fr; gap: 32px; }
+.g-portrait {
+  position: relative; align-self: start; aspect-ratio: 3 / 4; overflow: hidden;
+  border: 1px solid #d9a44166; border-radius: 10px;
+  background: radial-gradient(circle at 50% 35%, #4a2a6e, #170c2a 70%);
+}
+.g-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.g-text { display: flex; flex-direction: column; min-height: 0; }
+.g-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-right: 44px; margin-bottom: 14px; }
+.g-lore { flex: 1; min-height: 0; }
+
+/* Arrows reuse the carousel button look */
+.g-arrow { top: 50%; z-index: 6; }
+.g-arrow-prev { left: -24px; }
+.g-arrow-next { right: -24px; }
+
+/* d20 beside the name */
+.g-dicebox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.g-die { width: 64px; padding: 0; background: none; border: 0; color: var(--gold); cursor: pointer; filter: drop-shadow(0 0 14px #d9a44166); }
+.g-die svg { display: block; width: 100%; overflow: visible; }
+.g-die text { font-family: 'Forum', serif; }
+.g-die-cap { font-size: .9rem; font-style: italic; color: var(--muted); }
+
+/* Result popup */
+.g-result-wrap { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: #050408e6; border-radius: 14px; }
+.g-result {
+  width: min(430px, 100%); padding: 28px; text-align: center;
+  background: #0b0714; border: 2px solid var(--gold); border-radius: 14px; box-shadow: 0 0 50px #d9a44144;
+}
+.g-result.debuff { border-color: #c4473a; box-shadow: 0 0 50px #c4473a44; }
+.g-kind { font: 400 1.05rem 'Forum', serif; color: var(--gold); }
+.g-result.debuff .g-kind { color: #e0685a; }
+.g-result h4 { margin: 6px 0 10px; font: 400 2rem 'Forum', serif; color: var(--parchment); }
+.g-desc { font-size: 1.2rem; line-height: 1.5; }
+.g-result small { display: block; margin-top: 14px; color: var(--muted); font-size: .95rem; }
+.g-result button {
+  margin-top: 18px; padding: 8px 28px; font: 400 1.05rem 'Forum', serif; color: var(--gold);
+  background: none; border: 1px solid var(--gold); border-radius: 4px; cursor: pointer; transition: background .25s, color .25s;
+}
+.g-result button:hover { background: var(--gold); color: var(--night); }
+
+@media (max-width: 700px) {
+  .g-modal { height: 90vh; padding: 22px 18px 72px; }
+  .g-body { grid-template-columns: 1fr; gap: 16px; overflow-y: auto; }
+  .g-portrait { aspect-ratio: 16 / 9; max-height: 200px; }
+  .g-lore { overflow: visible; }
+  .g-arrow { display: grid; top: auto; bottom: 14px; }
+  .g-arrow-prev { left: 18px; }
+  .g-arrow-next { right: 18px; }
+}
