@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { gods, ui } from './godsData'
+import { gods as defaultGods, ui } from './godsData'
 import { lore } from './lore'
 import { perks, pick, pui } from './perks'
 import './gods.css'
@@ -24,7 +24,7 @@ const loreOf = (g, l) => {
 
 const arrowLabels = { uk: ['Назад', 'Далі'], ru: ['Назад', 'Вперёд'] }
 
-export default function Gods() {
+export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = 'title' }) {
   const { i18n } = useTranslation()
   const l = i18n.language === 'ru' ? 'ru' : 'uk'
   const [sel, setSel] = useState(null)
@@ -67,9 +67,9 @@ export default function Gods() {
     setSel(null)
   }
   const go = (dir) => {
-    const i = gods.findIndex((g) => g.id === sel.id)
+    const i = list.findIndex((g) => g.id === sel.id)
     stopRoll()
-    setSel(gods[(i + dir + gods.length) % gods.length])
+    setSel(list[(i + dir + list.length) % list.length])
   }
 
   // d20: 11–20 = баф, 1–10 = дебаф; який саме з трьох, залежить від числа
@@ -114,8 +114,8 @@ export default function Gods() {
   }, [sel, result])
 
   return (
-    <section className="about gods" id="gods">
-      <h2>{ui[l].title}</h2>
+    <section className="about gods" id={anchor}>
+      <h2>{ui[l][titleKey]}</h2>
 
       <motion.div
         className="g-carousel"
@@ -129,7 +129,7 @@ export default function Gods() {
         </button>
 
         <div className="g-track" ref={track} onScroll={syncEdge}>
-          {gods.map((g) => (
+          {list.map((g) => (
             <button key={g.id} className="g-card" onClick={() => setSel(g)}>
               <span className="g-sym">{g.symbol}</span>
               {pic(g.image) && <img src={pic(g.image)} alt="" />}

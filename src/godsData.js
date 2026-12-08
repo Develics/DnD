@@ -3,8 +3,8 @@
 // Легенди беруться з src/lore/uk.txt (і ru.txt), тут їх писати не треба.
 
 export const ui = {
-  uk: { title: 'Боги', close: 'Закрити' },
-  ru: { title: 'Боги', close: 'Закрыть' },
+  uk: { title: 'Боги', newTitle: 'Нові боги', close: 'Закрити' },
+  ru: { title: 'Боги', newTitle: 'Новые боги', close: 'Закрыть' },
 }
 
 export const gods = [
@@ -66,4 +66,10 @@ export const gods = [
     uk: { role: 'Хаос, що ходить світом' }, ru: { role: 'Хаос, ходящий по миру' } },
   { id: 'asterod', name: 'Asterod', symbol: '⭐', image: 'Asterod',
     uk: { role: 'Бог наук і астрономії' }, ru: { role: 'Бог наук и астрономии' } },
+]
+
+// Нові боги — окрема карусель під «Богами»
+export const newGods = [
+  { id: 'ogreh', name: 'Ogreh', symbol: '🥾', image: 'Ogreh',
+    uk: { role: 'Бог невдачі та кепських збігів' }, ru: { role: 'Бог неудачи и дурных совпадений' } },
 ]
