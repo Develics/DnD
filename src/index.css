@@ -92,6 +92,10 @@ a { color: inherit; text-decoration: none; }
   display: block; width: clamp(210px, 28vw, 330px); background: none; border: 0;
   color: var(--gold); cursor: pointer; filter: drop-shadow(0 0 34px #d9a44155);
 }
+.d20 { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* While the die is held, its glow slowly charges up (5 s, then the dice tray opens) */
+.d20.holding { animation: charge 5s linear forwards; }
+@keyframes charge { to { filter: drop-shadow(0 0 70px #ffd36ef0); } }
 .d20 svg { width: 100%; display: block; overflow: visible; }
 .d20 text { font-family: 'Forum', serif; }
 .verdict { min-height: 1.7em; color: var(--gold); font-style: italic; text-align: center; }

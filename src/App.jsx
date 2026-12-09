@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import './i18n'
 import Gods from './Gods'
+import DiceTray from './DiceTray'
 import { newGods } from './godsData'
 import { Artifacts, Weapons, Worlds } from './Showcase'
 
@@ -19,6 +20,9 @@ const EMBERS = Array.from({ length: 30 }, () => ({
   delay: -Math.random() * 16,
   drift: (Math.random() - 0.5) * 140,
 }))
+
+// How long the hero d20 must be held to open the tray with all D&D dice
+const HOLD_MS = 5000
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.18, delayChildren: 0.1 } } }
 const rise = { hidden: { opacity: 0, y: 28 }, show: { opacity: 1, y: 0, transition: { duration: 0.9, ease: 'easeOut' } } }
@@ -64,12 +68,51 @@ function D20() {
     }, 70)
   }
 
+  // Press and hold for 5 seconds: opens the tray with all dice. A short click still rolls the d20.
+  const [holding, setHolding] = useState(false)
+  const [tray, setTray] = useState(false)
+  const holdTimer = useRef(null)
+  const held = useRef(false)
+
+  const startHold = () => {
+    held.current = false
+    clearTimeout(holdTimer.current)
+    setHolding(true)
+    holdTimer.current = setTimeout(() => {
+      held.current = true
+      setHolding(false)
+      setTray(true)
+    }, HOLD_MS)
+  }
+  const endHold = () => {
+    clearTimeout(holdTimer.current)
+    setHolding(false)
+  }
+  const click = () => {
+    if (held.current) {
+      held.current = false
+      return
+    }
+    roll()
+  }
+  const closeTray = () => {
+    held.current = false
+    setTray(false)
+  }
+
+  useEffect(() => () => clearTimeout(holdTimer.current), [])
+
   return (
     <div className="dice" id="dice">
       <div className="float">
         <motion.button
-          className="d20"
-          onClick={roll}
+          className={`d20${holding ? ' holding' : ''}`}
+          onClick={click}
+          onPointerDown={startHold}
+          onPointerUp={endHold}
+          onPointerLeave={endHold}
+          onPointerCancel={endHold}
+          onContextMenu={(e) => e.preventDefault()}
           aria-label={t('roll')}
           animate={{ rotate: spin, scale: rolling ? 1.12 : 1 }}
           transition={{ duration: 0.9, ease: 'easeInOut' }}
@@ -93,6 +136,7 @@ function D20() {
       <p className="verdict" aria-live="polite">
         {!rolling && n === 20 ? t('crit') : !rolling && n === 1 ? t('fail') : t('hint')}
       </p>
+      <DiceTray open={tray} onClose={closeTray} />
     </div>
   )
 }
