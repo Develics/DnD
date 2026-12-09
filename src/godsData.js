@@ -72,4 +72,14 @@ export const gods = [
 export const newGods = [
   { id: 'ogreh', name: 'Ogreh', symbol: '🥾', image: 'Ogreh',
     uk: { role: 'Бог невдачі та кепських збігів' }, ru: { role: 'Бог неудачи и дурных совпадений' } },
+  { id: 'grikk', name: 'Grikk', symbol: '👑', image: 'Grikk',
+    uk: { role: 'Бог самозванців і нахабних обманів' }, ru: { role: 'Бог самозванцев и наглых обманов' } },
+  { id: 'velma', name: 'Velma', symbol: '🕯️', image: 'Velma',
+    uk: { role: 'Богиня мертвих і останніх прохань' }, ru: { role: 'Богиня мёртвых и последних просьб' } },
+  { id: 'vehta', name: 'Vehta', symbol: '🧭', image: 'Vehta',
+    uk: { role: 'Богиня доріг і повернення' }, ru: { role: 'Богиня дорог и возвращения' } },
+  { id: 'tarven', name: 'Tarven', symbol: '🛡️', image: 'Tarven',
+    uk: { role: 'Бог стійкості й бойового братерства' }, ru: { role: 'Бог стойкости и боевого братства' } },
+  { id: 'azhepshnik', name: 'Azhepshnik', symbol: '🪢', image: 'Azhepshnik',
+    uk: { role: 'Маестро простору' }, ru: { role: 'Маэстро пространства' } },
 ]
