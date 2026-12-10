@@ -23,6 +23,7 @@
 .s-world { aspect-ratio: 16 / 10; }
 .s-world .g-name strong { font-size: 2rem; }
 .s-world .g-name span { display: block; margin-top: 2px; font-style: italic; }
+.s-click { padding: 0; cursor: pointer; color: inherit; font: inherit; text-align: left; }
 
 /* Text inside the opened window */
 .s-flavor { color: var(--muted); font-style: italic; }

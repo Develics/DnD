@@ -6,6 +6,7 @@ import { artifacts, aui } from './artifactsData'
 import { weapons, wpui } from './weaponsData'
 import { worlds, wui } from './worldsData'
 import { ui } from './godsData'
+import NineSuns from './NineSuns'
 import './showcase.css'
 
 // Картинки: src/assets/artifacts/*, weapons/* і worlds/*. Регістр і розширення не важливі.
@@ -131,24 +132,36 @@ export function Weapons() {
 
 export function Worlds() {
   const l = useLang()
+  const [mode, setMode] = useState(null)
   return (
     <section className="about showcase" id="worlds">
       <h2>{wui[l].title}</h2>
       <motion.div className="s-grid s-worlds" {...reveal}>
         {worlds.map((w) => {
           const src = worldImgs[norm(w.image || '')]
-          return (
-            <article key={w.id} className="s-card s-world">
+          const inner = (
+            <>
               <span className="g-sym">{w.symbol}</span>
               {src && <img src={src} alt="" loading="lazy" />}
-              <div className="g-name">
+              <span className="g-name">
                 <strong>{w[l].name}</strong>
                 {w[l].tag && <span>{w[l].tag}</span>}
-              </div>
+                {w.interactive && <span>{wui[l].open}</span>}
+              </span>
+            </>
+          )
+          return w.interactive ? (
+            <button key={w.id} className="s-card s-world s-click" onClick={() => setMode('world')}>
+              {inner}
+            </button>
+          ) : (
+            <article key={w.id} className="s-card s-world">
+              {inner}
             </article>
           )
         })}
       </motion.div>
+      <NineSuns mode={mode} setMode={setMode} />
     </section>
   )
 }
