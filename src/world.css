@@ -2,14 +2,14 @@
    Reuses .g-close, .g-role, .g-portrait, .g-sym and .g-name from gods.css */
 .w-backdrop {
   position: fixed; inset: 0; z-index: 25; display: grid; place-items: center;
-  padding: 20px; background: #05030acc; backdrop-filter: blur(6px);
+  padding: 20px; background: #05030aeb;
 }
 .w-backdrop.top { z-index: 40; }
 .w-modal {
   position: relative; display: flex; flex-direction: column;
   width: min(1180px, 100%); max-height: 92vh; overflow: hidden;
   color: var(--parchment); background: #050408;
-  border: 2px solid var(--parchment); border-radius: 16px; box-shadow: 0 0 60px #d9a44133;
+  border: 1px solid var(--gold-deep); border-radius: 16px; box-shadow: var(--frame);
 }
 .w-scroll {
   overflow-y: auto; padding: 34px 38px 40px;
@@ -29,7 +29,7 @@
 .w-map.zoom img { width: 230%; }
 
 /* Story */
-.w-story { max-width: 820px; margin: 0 auto 48px; }
+.w-story { max-width: 68ch; margin: 0 auto 48px; }
 .w-h { font: 400 2rem 'Forum', serif; color: var(--gold); text-align: center; margin-bottom: 18px; }
 .w-h::after { content: ''; display: block; width: 120px; height: 1px; margin: 12px auto 0; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
 .w-chap { font: 400 1.6rem 'Forum', serif; color: var(--gold); margin: 34px 0 10px; }
@@ -71,7 +71,7 @@
   position: relative; display: grid; grid-template-columns: minmax(170px, 250px) 1fr; gap: 28px;
   width: min(820px, 100%); max-height: 90vh; overflow-y: auto; padding: 30px;
   color: var(--parchment); background: #050408;
-  border: 2px solid var(--parchment); border-radius: 16px; box-shadow: 0 0 60px #d9a44133;
+  border: 1px solid var(--gold-deep); border-radius: 16px; box-shadow: var(--frame);
 }
 .w-char .g-portrait { align-self: start; }
 .w-char-text h3 { font: 400 2.2rem 'Forum', serif; color: var(--gold); padding-right: 36px; }
@@ -199,4 +199,18 @@
   .w-modal h3 { font-size: 2rem; }
   .w-play { top: auto; bottom: 20px; right: 20px; transform: none; width: 66px; height: 66px; }
   .ar-chips { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Touch screens: bigger tap areas, and actions that used to wait for hover are always visible */
+@media (hover: none) { .ar-chip-x { display: block; } }
+@media (pointer: coarse) {
+  .ar-dot { width: 30px; height: 30px; }
+  .ar-tools { gap: 10px; padding: 8px 12px; }
+  .ar-del { min-width: 40px; min-height: 40px; font-size: 1.3rem; }
+  .ar-chip-x { width: 28px; height: 28px; }
+  .ar-back { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-play { animation: none; }
+  .w-map img, .ar-tface, .w-avatar { transition: none; }
 }

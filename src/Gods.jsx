@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { gods as defaultGods, ui } from './godsData'
 import { lore } from './lore'
 import { perks, pick, pui } from './perks'
+import { useDialog } from './useDialog'
 import './gods.css'
 
 // Картинки лежать у src/assets/gods. Регістр, пробіли, підкреслення й розширення (.jpg/.png) не важливі.
@@ -21,6 +22,9 @@ const loreOf = (g, l) => {
   const key = g.name.toLowerCase()
   return lore[l]?.[key] || lore.uk[key] || []
 }
+
+// Chances on the d20: numbers from BUFF_FROM up are buffs (6–20 = 75%), the rest are debuffs (1–5 = 25%)
+const BUFF_FROM = 6
 
 const arrowLabels = { uk: ['Назад', 'Далі'], ru: ['Назад', 'Вперёд'] }
 
@@ -56,6 +60,8 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
   const [die, setDie] = useState({ n: 20, spin: 0, rolling: false })
   const [result, setResult] = useState(null)
   const timer = useRef(null)
+  const dialogRef = useRef(null)
+  useDialog(dialogRef, !!sel)
 
   const stopRoll = () => {
     clearInterval(timer.current)
@@ -72,7 +78,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
     setSel(list[(i + dir + list.length) % list.length])
   }
 
-  // d20: 11–20 = баф, 1–10 = дебаф; який саме з трьох, залежить від числа
+  // d20: 6–20 = баф (15 з 20 = 75%), 1–5 = дебаф (5 з 20 = 25%); який саме з трьох, обирається навмання
   const roll = () => {
     if (die.rolling) return
     const n = Math.ceil(Math.random() * 20)
@@ -83,9 +89,10 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
     timer.current = setInterval(() => {
       if (++i > 10) {
         clearInterval(timer.current)
-        const type = n > 10 ? 'buff' : 'debuff'
+        const type = n >= BUFF_FROM ? 'buff' : 'debuff'
+        const pool = perks[id][type]
         setDie((d) => ({ ...d, n, rolling: false }))
-        setResult({ type, n, perk: pick(perks[id][type][(n - 1) % 3], l) })
+        setResult({ type, n, perk: pick(pool[Math.floor(Math.random() * pool.length)], l) })
       } else {
         setDie((d) => ({ ...d, n: Math.ceil(Math.random() * 20) }))
       }
@@ -94,7 +101,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
 
   useEffect(() => () => clearInterval(timer.current), [])
 
-  // Esc closes (first the result window), arrows switch gods; page scroll is locked while open
+  // Esc closes (first the result window), arrows switch gods; focus and page scroll are handled by useDialog
   useEffect(() => {
     if (!sel) return
     const onKey = (e) => {
@@ -106,10 +113,8 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
       if (e.key === 'ArrowRight') go(1)
     }
     document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
     }
   }, [sel, result])
 
@@ -158,6 +163,8 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
               onClick={close}
             >
               <motion.div
+                ref={dialogRef}
+                tabIndex={-1}
                 className="g-modal"
                 role="dialog"
                 aria-modal="true"

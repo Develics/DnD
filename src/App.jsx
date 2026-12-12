@@ -21,6 +21,16 @@ const EMBERS = Array.from({ length: 30 }, () => ({
   drift: (Math.random() - 0.5) * 140,
 }))
 
+const SECTIONS = ['gods', 'new-gods', 'artifacts', 'weapons', 'worlds']
+const NAV = [
+  ['gods', 'nav.gods'],
+  ['new-gods', 'nav.newGods'],
+  ['artifacts', 'nav.artifacts'],
+  ['weapons', 'nav.weapons'],
+  ['worlds', 'nav.worlds'],
+  ['dice', 'nav.dice'],
+]
+
 // How long the hero d20 must be held to open the tray with all D&D dice
 const HOLD_MS = 5000
 
@@ -136,6 +146,7 @@ function D20() {
       <p className="verdict" aria-live="polite">
         {!rolling && n === 20 ? t('crit') : !rolling && n === 1 ? t('fail') : t('hint')}
       </p>
+      <p className="hold-hint">{t('hold')}</p>
       <DiceTray open={tray} onClose={closeTray} />
     </div>
   )
@@ -143,13 +154,39 @@ function D20() {
 
 export default function App() {
   const { t, i18n } = useTranslation()
+  const [menu, setMenu] = useState(false)
+  const [active, setActive] = useState('')
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
   }, [i18n.language])
 
+  // Highlight the menu link of the section that is on screen
+  useEffect(() => {
+    const els = SECTIONS.map((id) => document.getElementById(id)).filter(Boolean)
+    if (!els.length || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (hit) setActive(hit.target.id)
+      },
+      { rootMargin: '-35% 0px -55% 0px' }
+    )
+    els.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [i18n.language])
+
+  // Esc closes the phone menu
+  useEffect(() => {
+    if (!menu) return
+    const onKey = (e) => e.key === 'Escape' && setMenu(false)
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [menu])
+
   return (
     <>
+      <a className="skip" href="#main">{t('skip')}</a>
       <div className="embers" aria-hidden="true">
         {EMBERS.map((e, i) => (
           <span
@@ -161,19 +198,23 @@ export default function App() {
       </div>
 
       <header className="top">
-        <a className="brand" href="#top">⚜ {t('brand')}</a>
-        <nav>
-          <a href="#gods">{t('nav.gods')}</a>
-          <a href="#new-gods">{t('nav.newGods')}</a>
-          <a href="#artifacts">{t('nav.artifacts')}</a>
-          <a href="#weapons">{t('nav.weapons')}</a>
-          <a href="#worlds">{t('nav.worlds')}</a>
-          <a href="#dice">{t('nav.dice')}</a>
+        <a className="brand" href="#main">⚜ {t('brand')}</a>
+        <nav id="site-nav" className={menu ? 'open' : ''}>
+          {NAV.map(([id, key]) => (
+            <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={() => setMenu(false)}>
+              {t(key)}
+            </a>
+          ))}
         </nav>
         <LangSwitch />
+        <button className="menu-btn" aria-expanded={menu} aria-controls="site-nav" aria-label={t('nav.menu')} onClick={() => setMenu((m) => !m)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {menu ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+          </svg>
+        </button>
       </header>
 
-      <div className="page" key={i18n.language} id="top">
+      <main className="page" key={i18n.language} id="main">
         <section className="hero">
           <motion.div className="hero-text" variants={stagger} initial="hidden" animate="show">
             <motion.h1 variants={rise}>{t('title')}</motion.h1>
@@ -190,7 +231,7 @@ export default function App() {
         <Worlds />
 
         <footer>{t('footer')}</footer>
-      </div>
+      </main>
     </>
   )
 }

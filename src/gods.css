@@ -61,14 +61,13 @@
 /* Modal */
 .g-backdrop {
   position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
-  padding: 20px; background: #05030acc; backdrop-filter: blur(6px);
+  padding: 20px; background: #05030aeb;
 }
 .g-modal {
   position: relative; display: flex; flex-direction: column;
   width: min(680px, 100%); max-height: 88vh; padding: 36px 36px 28px;
   color: var(--parchment); background: #050408;
-  border: 2px solid var(--parchment); border-radius: 16px;
-  box-shadow: 0 0 60px #d9a44133;
+  border: 1px solid var(--gold-deep); border-radius: 16px; box-shadow: var(--frame);
 }
 .g-modal h3 { font: 400 2.3rem 'Forum', serif; color: var(--gold); }
 .g-role { color: var(--muted); font-style: italic; margin-bottom: 16px; }

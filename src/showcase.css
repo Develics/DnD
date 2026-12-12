@@ -36,11 +36,11 @@
 .rar-epic      { --rar: #a65cf0; }
 .rar-mythic    { --rar: #ff5fa8; }
 .rar-legendary { --rar: #f2b630; }
-.s-card.s-rar { border-color: var(--rar); box-shadow: 0 0 26px color-mix(in srgb, var(--rar) 28%, transparent); }
+.s-card.s-rar { border-color: var(--rar); }
 .s-card.s-rar:hover { border-color: var(--rar); box-shadow: 0 0 44px color-mix(in srgb, var(--rar) 55%, transparent); }
 .s-rar .g-name strong { color: var(--rar); }
 .s-rar .g-name span { color: var(--parchment); }
-.g-modal.s-rar { border-color: var(--rar); box-shadow: 0 0 60px color-mix(in srgb, var(--rar) 35%, transparent); }
+.g-modal.s-rar { border-color: var(--rar); }
 .g-modal.s-rar h3, .g-modal.s-rar .g-role { color: var(--rar); }
 
 @media (max-width: 1150px) { .s-items { grid-template-columns: repeat(2, 1fr); } }

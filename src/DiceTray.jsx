@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
+import { useDialog } from './useDialog'
 import './dicetray.css'
 
 // Усі кубики D&D. shape — контур у viewBox 100×100, inner — додаткові лінії, ty — висота числа.
@@ -57,6 +58,8 @@ export default function DiceTray({ open, onClose }) {
   const { t } = useTranslation()
   const [last, setLast] = useState(null)
   const [hist, setHist] = useState([])
+  const dialogRef = useRef(null)
+  useDialog(dialogRef, open)
 
   const onRolled = (sides, n) => {
     setLast({ sides, n })
@@ -67,10 +70,8 @@ export default function DiceTray({ open, onClose }) {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
     }
   }, [open, onClose])
 
@@ -87,6 +88,8 @@ export default function DiceTray({ open, onClose }) {
           onClick={onClose}
         >
           <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
             className="dt-modal"
             role="dialog"
             aria-modal="true"

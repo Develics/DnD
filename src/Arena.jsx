@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { characters, nsUi } from './nineSunsData'
 import { createMusic } from './music'
+import { useDialog } from './useDialog'
 import './world.css'
 
 // Арена: карта src/assets/worlds/arena-forest.*
@@ -214,6 +215,8 @@ export default function Arena({ l, onBack, onClose }) {
   const [sel, setSel] = useState(null)
   const boardRef = useRef(null)
   const fileRef = useRef(null)
+  const dialogRef = useRef(null)
+  useDialog(dialogRef, true)
 
   const monsters = useMemo(
     () => [...BASE_MONSTERS, ...st.uploaded.map((u) => ({ id: u.id, src: u.src, name: { uk: u.name, ru: u.name }, custom: true }))],
@@ -339,6 +342,8 @@ export default function Arena({ l, onBack, onClose }) {
       onClick={onClose}
     >
       <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
         className="w-modal ar-modal"
         role="dialog"
         aria-modal="true"

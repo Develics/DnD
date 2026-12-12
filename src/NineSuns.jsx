@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { characters, nsUi, story } from './nineSunsData'
 import Arena from './Arena'
+import { useDialog } from './useDialog'
 import './world.css'
 
 // Карта світу: src/assets/worlds/nine-suns-map.*  ·  портрети: src/assets/characters/<id>.*
@@ -23,6 +24,10 @@ export default function NineSuns({ mode, setMode }) {
   const t = nsUi[l]
   const [char, setChar] = useState(null)
   const [zoom, setZoom] = useState(false)
+  const worldRef = useRef(null)
+  const charRef = useRef(null)
+  useDialog(worldRef, mode === 'world')
+  useDialog(charRef, !!char)
 
   const close = () => {
     setChar(null)
@@ -30,7 +35,7 @@ export default function NineSuns({ mode, setMode }) {
     setMode(null)
   }
 
-  // Esc closes the character window first, then the whole menu; page scroll is locked while open
+  // Esc closes the character window first, then the whole menu; focus and page scroll are handled by useDialog
   useEffect(() => {
     if (!mode) return
     const onKey = (e) => {
@@ -42,10 +47,8 @@ export default function NineSuns({ mode, setMode }) {
       }
     }
     document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
     }
   }, [mode, char, setMode])
 
@@ -64,6 +67,8 @@ export default function NineSuns({ mode, setMode }) {
             onClick={close}
           >
             <motion.div
+              ref={worldRef}
+              tabIndex={-1}
               className="w-modal"
               role="dialog"
               aria-modal="true"
@@ -146,6 +151,8 @@ export default function NineSuns({ mode, setMode }) {
             onClick={() => setChar(null)}
           >
             <motion.div
+              ref={charRef}
+              tabIndex={-1}
               className="w-char"
               role="dialog"
               aria-modal="true"

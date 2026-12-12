@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +7,7 @@ import { weapons, wpui } from './weaponsData'
 import { worlds, wui } from './worldsData'
 import { ui } from './godsData'
 import NineSuns from './NineSuns'
+import { useDialog } from './useDialog'
 import './showcase.css'
 
 // Картинки: src/assets/artifacts/*, weapons/* і worlds/*. Регістр і розширення не важливі.
@@ -36,15 +37,15 @@ const useLang = () => {
 function Items({ items, imgs, id, title }) {
   const l = useLang()
   const [sel, setSel] = useState(null)
+  const dialogRef = useRef(null)
+  useDialog(dialogRef, !!sel)
 
   useEffect(() => {
     if (!sel) return
     const onKey = (e) => e.key === 'Escape' && setSel(null)
     document.addEventListener('keydown', onKey)
-    document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = ''
     }
   }, [sel])
 
@@ -80,6 +81,8 @@ function Items({ items, imgs, id, title }) {
               onClick={() => setSel(null)}
             >
               <motion.div
+                ref={dialogRef}
+                tabIndex={-1}
                 className={`g-modal s-modal${rar(sel)}`}
                 role="dialog"
                 aria-modal="true"
