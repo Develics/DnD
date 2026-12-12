@@ -109,7 +109,12 @@ function Items({ items, imgs, id, title }) {
                     </div>
                     <div className="g-lore">
                       {sel[l].flavor && <p className="s-flavor">{sel[l].flavor}</p>}
-                      <p>{sel[l].desc}</p>
+                      {sel[l].desc && <p>{sel[l].desc}</p>}
+                      {sel[l].props?.map(([name, text]) => (
+                        <p key={name}>
+                          <strong className="s-prop">{name}.</strong> {text}
+                        </p>
+                      ))}
                     </div>
                   </div>
                 </div>

@@ -17,7 +17,7 @@
 
 /* Item card: picture with the name (and damage) over it; click opens the description */
 .s-item { aspect-ratio: 3 / 4; padding: 0; cursor: pointer; color: inherit; font: inherit; text-align: left; }
-.s-item .g-name strong { font-size: 1.5rem; }
+.s-item .g-name strong { font-size: 1.65rem; }
 
 /* World: big picture with the name over it */
 .s-world { aspect-ratio: 16 / 10; }
@@ -27,7 +27,7 @@
 
 /* Text inside the opened window */
 .s-flavor { color: var(--muted); font-style: italic; }
-.s-dmg { color: var(--parchment); font-size: 1.25rem; margin-top: 2px; }
+.s-dmg { color: var(--parchment); font-size: 1.4rem; margin-top: 2px; }
 
 /* Rarity colours: --rar drives border, glow, name and type line */
 .rar-common    { --rar: #aeb4bc; }
@@ -45,3 +45,6 @@
 
 @media (max-width: 1150px) { .s-items { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 500px) { .s-items { grid-template-columns: 1fr; } }
+
+/* Property name inside a weapon description: rarity colour (gold when the item has none) */
+.s-prop { color: var(--rar, var(--gold)); }

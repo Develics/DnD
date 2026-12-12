@@ -55,8 +55,8 @@
   position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 16px 16px;
   background: linear-gradient(transparent, #05030aee);
 }
-.g-name strong { display: block; font: 400 1.6rem 'Forum', serif; color: var(--gold); }
-.g-name span { color: var(--muted); font-size: 1.05rem; line-height: 1.35; }
+.g-name strong { display: block; font: 400 1.75rem 'Forum', serif; color: var(--gold); }
+.g-name span { color: var(--muted); font-size: 1.2rem; line-height: 1.35; }
 
 /* Modal */
 .g-backdrop {
@@ -70,9 +70,9 @@
   border: 1px solid var(--gold-deep); border-radius: 16px; box-shadow: var(--frame);
 }
 .g-modal h3 { font: 400 2.3rem 'Forum', serif; color: var(--gold); }
-.g-role { color: var(--muted); font-style: italic; margin-bottom: 16px; }
+.g-role { color: var(--muted); font-style: italic; font-size: 1.35rem; margin-bottom: 16px; }
 .g-lore { overflow-y: auto; padding-right: 12px; scrollbar-color: var(--gold-deep) transparent; }
-.g-lore p { margin-bottom: 1em; font-size: 1.15rem; line-height: 1.7; }
+.g-lore p { margin-bottom: 1em; font-size: 1.4rem; line-height: 1.7; }
 .g-close {
   position: absolute; top: 14px; right: 16px; padding: 6px 10px;
   background: none; border: 0; color: var(--parchment); font-size: 1.4rem; cursor: pointer;
@@ -86,7 +86,7 @@
 }
 
 /* ---- God window v2: portrait beside the lore, arrows, d20 and result popup ---- */
-.g-modal { width: min(980px, 100%); height: min(640px, 88vh); max-height: none; padding: 28px; }
+.g-modal { width: min(1080px, 100%); height: min(720px, 90vh); max-height: none; padding: 28px; }
 .g-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(180px, 280px) 1fr; gap: 32px; }
 .g-portrait {
   position: relative; align-self: start; aspect-ratio: 3 / 4; overflow: hidden;
@@ -108,7 +108,7 @@
 .g-die { width: 64px; padding: 0; background: none; border: 0; color: var(--gold); cursor: pointer; filter: drop-shadow(0 0 14px #d9a44166); }
 .g-die svg { display: block; width: 100%; overflow: visible; }
 .g-die text { font-family: 'Forum', serif; }
-.g-die-cap { font-size: .9rem; font-style: italic; color: var(--muted); }
+.g-die-cap { font-size: 1rem; font-style: italic; color: var(--muted); }
 
 /* Result popup */
 .g-result-wrap { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: #050408e6; border-radius: 14px; }
@@ -120,8 +120,8 @@
 .g-kind { font: 400 1.05rem 'Forum', serif; color: var(--gold); }
 .g-result.debuff .g-kind { color: #e0685a; }
 .g-result h4 { margin: 6px 0 10px; font: 400 2rem 'Forum', serif; color: var(--parchment); }
-.g-desc { font-size: 1.2rem; line-height: 1.5; }
-.g-result small { display: block; margin-top: 14px; color: var(--muted); font-size: .95rem; }
+.g-desc { font-size: 1.4rem; line-height: 1.5; }
+.g-result small { display: block; margin-top: 14px; color: var(--muted); font-size: 1.05rem; }
 .g-result button {
   margin-top: 18px; padding: 8px 28px; font: 400 1.05rem 'Forum', serif; color: var(--gold);
   background: none; border: 1px solid var(--gold); border-radius: 4px; cursor: pointer; transition: background .25s, color .25s;
