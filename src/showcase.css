@@ -56,11 +56,6 @@
 .s-stats li span { color: var(--muted); }
 .s-series { margin: -8px 0 6px; color: var(--gold); font-style: italic; }
 
-  display: inline-flex; align-items: center; gap: 12px; padding: 7px 16px 7px 18px; color: var(--parchment);
-  font: 400 1.1rem 'Forum', serif; cursor: pointer;
-  background: linear-gradient(180deg, #d9a44122, #d9a44108); border: 1px solid var(--gold); border-radius: 999px;
-  transition: box-shadow .3s, background .3s;
-}
 
 /* Only two rows are shown; the chevron unfolds the rest */
 .s-wrap { position: relative; }
