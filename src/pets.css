@@ -1,0 +1,124 @@
+/* Pets: eggs grid, egg window, pet stat card. Reuses .g-backdrop, .g-modal, .g-close, .g-role from gods.css */
+.about.pets { max-width: 1300px; }
+.p-intro { max-width: 60ch; margin: -24px auto 44px; text-align: center; color: var(--muted); font-size: 1.35rem; font-style: italic; }
+.p-soon { margin: 0 auto; font-style: italic; }
+
+/* Eggs: the picture fills the whole card, the description slides up on hover */
+.p-eggs { --cols: 5; --gap: 28px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); max-width: 1240px; margin: 0 auto; }
+.p-egg {
+  --egg: #e8e4d8; --tier: #aeb4bc;
+  position: relative; display: block; flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)); aspect-ratio: 3 / 4;
+  padding: 0; overflow: hidden; text-align: center; color: inherit; font: inherit; cursor: pointer; border-radius: 16px;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--egg) 35%, #170c2a), #0b0714 72%);
+  border: 1px solid color-mix(in srgb, var(--egg) 40%, #d9a44122);
+  box-shadow: 0 10px 30px #0008, 0 0 22px color-mix(in srgb, var(--egg) 14%, transparent);
+  animation: p-breathe 6s ease-in-out infinite; animation-delay: calc(var(--i) * -.6s);
+  transition: border-color .3s;
+}
+.p-egg[data-tier='uncommon'] { --tier: #4fbf6a; }
+.p-egg[data-tier='rare'] { --tier: #4a90ff; }
+.p-egg[data-tier='epic'] { --tier: #a65cf0; }
+.p-egg[data-tier='mythic'] { --tier: #ff5fa8; }
+.p-egg[data-tier='legendary'] { --tier: #f2b630; }
+/* mythic is the highest tier: a two-colour line and a glowing badge */
+.p-egg[data-tier='mythic']::before { height: 3px; background: linear-gradient(90deg, transparent, #ff5fa8, #f2b630, #ff5fa8, transparent); }
+.p-egg[data-tier='mythic'] .p-egg-tier { background-image: linear-gradient(90deg, #ff5fa833, #f2b63033); box-shadow: 0 0 14px #ff5fa866; }
+@keyframes p-breathe { 50% { box-shadow: 0 10px 30px #0008, 0 0 38px color-mix(in srgb, var(--egg) 26%, transparent); } }
+.p-egg::after { content: ''; position: absolute; inset: 5px; z-index: 4; pointer-events: none; border: 1px solid color-mix(in srgb, var(--egg) 30%, transparent); border-radius: 12px; transition: border-color .3s; }
+.p-egg::before { content: ''; position: absolute; top: 0; left: 14%; right: 14%; z-index: 5; height: 2px; background: linear-gradient(90deg, transparent, var(--tier), transparent); }
+.p-egg:hover, .p-egg:focus-visible { animation: none; border-color: var(--egg); box-shadow: 0 16px 40px #000a, 0 0 46px color-mix(in srgb, var(--egg) 50%, transparent); }
+.p-egg:hover::after, .p-egg:focus-visible::after { border-color: color-mix(in srgb, var(--egg) 65%, transparent); }
+
+.p-egg > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .7s ease; }
+.p-egg:hover > img, .p-egg:focus-visible > img { transform: scale(1.06); }
+.p-egg-sym { position: absolute; inset: 0; display: grid; place-items: center; font-size: 4.5rem; filter: drop-shadow(0 0 18px var(--egg)); }
+.p-egg-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: #05030a; opacity: 0; transition: opacity .35s ease; }
+.p-egg:hover .p-egg-shade, .p-egg:focus-visible .p-egg-shade { opacity: .5; }
+.p-egg-tier { position: absolute; top: 12px; left: 12px; z-index: 3; padding: 2px 11px; font: 400 .95rem 'Forum', serif; color: var(--tier); background: #05030acc; border: 1px solid color-mix(in srgb, var(--tier) 55%, transparent); border-radius: 999px; }
+
+/* Name plate at the bottom; the description grows out of it on hover */
+.p-egg-plate {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 48px 16px 20px; background: linear-gradient(180deg, transparent, #06030cc4 48%, #06030cee);
+  transition: padding .35s ease;
+}
+.p-egg:hover .p-egg-plate, .p-egg:focus-visible .p-egg-plate { padding-top: 20px; }
+.p-egg-name { font: 400 clamp(1.2rem, 1.9vw, 1.45rem)/1.15 'Forum', serif; text-wrap: balance; color: var(--egg); text-shadow: 0 0 18px color-mix(in srgb, var(--egg) 45%, transparent), 0 1px 6px #000; }
+.p-egg-pips { display: flex; gap: 5px; }
+.p-egg-pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--egg); opacity: .6; transition: opacity .25s, transform .25s; transition-delay: calc(var(--k) * 40ms); }
+.p-egg:hover .p-egg-pips i, .p-egg:focus-visible .p-egg-pips i { opacity: 1; transform: scale(1.3); }
+.p-egg-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .4s ease, opacity .35s ease; }
+.p-egg:hover .p-egg-more, .p-egg:focus-visible .p-egg-more { grid-template-rows: 1fr; opacity: 1; }
+.p-egg-inner { min-height: 0; overflow: hidden; }
+.p-egg-desc { display: -webkit-box; margin-top: 6px; color: var(--parchment); font-size: 1rem; line-height: 1.3; text-shadow: 0 1px 6px #000; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Egg picture in the window (big) */
+.p-egg-img { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; margin-bottom: 6px; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--egg) 35%, #170c2a), #0b0714 72%); }
+.p-egg-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Egg window: list on the left, opened pet card in the centre */
+.g-modal.p-modal { width: min(1180px, 100%); height: min(800px, 92vh); max-height: none; padding: 24px; }
+.p-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 26px; flex: 1; min-height: 0; }
+.p-side { display: flex; flex-direction: column; min-height: 0; padding-right: 22px; border-right: 1px solid var(--line, #d9a44133); }
+.g-modal .p-side h3 { font-size: 1.8rem; line-height: 1.15; }
+.p-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.p-pname { padding-right: 44px; }
+.p-sec { margin: 14px 0 6px; font: 400 1.5rem 'Forum', serif; color: var(--gold); }
+.p-edesc { color: var(--muted); font-size: 1.2rem; }
+.p-hint { color: var(--gold); font-style: italic; }
+.p-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 46ch; margin: auto; text-align: center; }
+.p-egg-img.big { width: min(240px, 60%); margin: 0; overflow: hidden; border: 1px solid var(--egg); border-radius: 50%; }
+.p-egg-img.big img { object-fit: contain; }
+
+/* Die + list of pets */
+.p-roll { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+.p-die { width: 64px; padding: 0; color: var(--gold); background: none; border: 0; cursor: pointer; filter: drop-shadow(0 0 14px #d9a44166); }
+.p-die svg { display: block; width: 100%; overflow: visible; }
+.p-die text { font-family: 'Forum', serif; }
+.p-rollcap { font: 400 1.25rem 'Forum', serif; color: var(--gold); }
+.p-list { display: flex; flex-direction: column; flex: 1; gap: 8px; min-height: 0; margin: 0; padding: 0 8px 0 0; overflow-y: auto; list-style: none; scrollbar-color: var(--gold-deep) transparent; }
+.p-list button {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 14px; text-align: left;
+  color: inherit; font: inherit; font-size: 1.2rem; cursor: pointer;
+  background: #0b0714; border: 1px solid var(--line-strong, #d9a44166); border-radius: 8px;
+  transition: border-color .2s, background .2s;
+}
+.p-list button:hover, .p-list button.on { border-color: var(--gold); background: #d9a44118; }
+.p-num { flex: none; min-width: 2ch; font-family: 'Forum', serif; color: var(--gold); }
+
+/* Pet card */
+.p-stages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 14px; color: var(--muted); }
+.p-stages span { margin-right: 6px; }
+.p-stages button {
+  width: 40px; height: 40px; color: var(--muted); font: 400 1.2rem 'Forum', serif; cursor: pointer;
+  background: none; border: 1px solid var(--gold-deep); border-radius: 50%; transition: background .2s, color .2s;
+}
+.p-stages button:hover { color: var(--gold); }
+.p-stages button.on { color: var(--night); background: var(--gold); border-color: var(--gold); }
+.p-scroll { flex: 1; min-height: 0; padding-right: 10px; overflow-y: auto; scrollbar-color: var(--gold-deep) transparent; }
+.p-stat { padding: 16px 18px; font-size: 1.2rem; background: #0f141c; border: 1px solid #263140; border-radius: 10px; }
+.p-stat p { margin: 4px 0; line-height: 1.4; }
+.p-stat b { margin-right: 4px; color: #fff; }
+.p-blue { color: #8fb0ff; }
+.p-abil { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+.p-abil > div { overflow: hidden; text-align: center; background: #1b222c; border-radius: 8px; }
+.p-ah { padding: 6px 4px; font-weight: 700; letter-spacing: .04em; color: #fff; background: #2a3340; }
+.p-av { padding: 8px 4px; font-size: 1.25rem; color: #8fb0ff; }
+.p-trait { margin: 8px 0; font-size: 1.2rem; line-height: 1.5; }
+.p-trait b { color: var(--gold); }
+.p-new { margin-left: 8px; padding: 1px 9px; font-size: .85rem; color: var(--night); background: var(--gold); border-radius: 999px; }
+
+/* Nine menu links fit in one row on wide screens */
+@media (min-width: 801px) { .top nav { gap: 20px; } }
+@media (max-width: 1100px) { .p-eggs { --cols: 3; } }
+@media (max-width: 700px) {
+  .p-eggs { --cols: 2; --gap: 14px; }
+  .p-egg-tier { top: 8px; left: 8px; padding: 1px 8px; font-size: .8rem; }
+  .p-egg-plate { padding: 36px 10px 14px; }
+  .g-modal.p-modal { height: 92vh; padding: 22px 16px 16px; }
+  .p-layout { grid-template-columns: 1fr; gap: 16px; overflow-y: auto; }
+  .p-side { padding: 0 0 14px; border-right: 0; border-bottom: 1px solid var(--line, #d9a44133); }
+  .p-list { flex: none; max-height: 210px; }
+  .p-scroll { overflow: visible; }
+}
+@media (prefers-reduced-motion: reduce) { .p-egg { animation: none; transition: none; } .p-egg > img, .p-egg-more, .p-egg-shade, .p-egg-plate, .p-egg-pips i { transition: none; } }

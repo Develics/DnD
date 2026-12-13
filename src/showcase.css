@@ -48,3 +48,43 @@
 
 /* Property name inside a weapon description: rarity colour (gold when the item has none) */
 .s-prop { color: var(--rar, var(--gold)); }
+
+/* Weapons: rarity filter and the stat block in the window */
+.s-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; }
+.s-filters button { padding: 6px 16px; color: var(--muted); font: 400 1.1rem 'Forum', serif; cursor: pointer; background: none; border: 1px solid var(--gold-deep); border-radius: 999px; transition: background .2s, color .2s, border-color .2s; }
+.s-filters button span { margin-left: 8px; font-size: .9em; opacity: .65; }
+.s-filters button:hover { color: var(--gold); }
+.s-filters button.on { color: var(--night); background: var(--gold); border-color: var(--gold); }
+.s-stats { margin: 0 0 1em; padding: 12px 16px; list-style: none; font-size: 1.15rem; line-height: 1.5; background: #0f141c; border: 1px solid #263140; border-radius: 10px; }
+.s-stats li { margin: 2px 0; }
+.s-stats b { margin-right: 6px; color: var(--rar, var(--gold)); }
+.s-stats li span { color: var(--muted); }
+.s-series { margin: -8px 0 6px; color: var(--gold); font-style: italic; }
+
+/* Toolbar: rarity filters + sort button */
+.s-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 22px; margin: -12px 0 32px; }
+.s-sort {
+  display: inline-flex; align-items: center; gap: 12px; padding: 7px 16px 7px 18px; color: var(--parchment);
+  font: 400 1.1rem 'Forum', serif; cursor: pointer;
+  background: linear-gradient(180deg, #d9a44122, #d9a44108); border: 1px solid var(--gold); border-radius: 999px;
+  transition: box-shadow .3s, background .3s;
+}
+.s-sort:hover { background: #d9a44124; box-shadow: 0 0 22px #d9a44155; }
+.s-sort .dots { display: flex; gap: 4px; }
+.s-sort .dots i { width: 9px; height: 9px; background: var(--c); border-radius: 50%; box-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent); }
+.s-sort svg { width: 18px; height: 18px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s; }
+.s-sort.asc svg { transform: rotate(180deg); }
+
+/* Only two rows are shown; the chevron unfolds the rest */
+.s-wrap { position: relative; }
+.s-wrap.fold::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 150px; pointer-events: none; background: linear-gradient(180deg, transparent, var(--night) 88%); }
+.s-more {
+  display: flex; align-items: center; gap: 10px; margin: 22px auto 0; padding: 10px 26px 10px 30px; color: var(--gold);
+  font: 400 1.2rem 'Forum', serif; cursor: pointer;
+  background: linear-gradient(180deg, #d9a44122, #d9a44108); border: 1px solid var(--gold); border-radius: 999px;
+  transition: background .3s, color .3s, box-shadow .3s;
+}
+.s-more:hover { color: var(--night); background: var(--gold); box-shadow: 0 0 28px #d9a44177; }
+.s-more svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s; }
+.s-more[aria-expanded='true'] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .s-sort svg, .s-more svg { transition: none; } }

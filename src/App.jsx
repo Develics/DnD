@@ -6,6 +6,7 @@ import Gods from './Gods'
 import DiceTray from './DiceTray'
 import { newGods } from './godsData'
 import { Artifacts, Weapons, Worlds } from './Showcase'
+import Pets, { Classes, Races } from './Pets'
 
 const LANGS = [
   ['uk', 'UA'],
@@ -21,13 +22,16 @@ const EMBERS = Array.from({ length: 30 }, () => ({
   drift: (Math.random() - 0.5) * 140,
 }))
 
-const SECTIONS = ['gods', 'new-gods', 'artifacts', 'weapons', 'worlds']
+const SECTIONS = ['gods', 'new-gods', 'artifacts', 'weapons', 'worlds', 'pets', 'classes', 'races']
 const NAV = [
   ['gods', 'nav.gods'],
   ['new-gods', 'nav.newGods'],
   ['artifacts', 'nav.artifacts'],
   ['weapons', 'nav.weapons'],
   ['worlds', 'nav.worlds'],
+  ['pets', 'nav.pets'],
+  ['classes', 'nav.classes'],
+  ['races', 'nav.races'],
   ['dice', 'nav.dice'],
 ]
 
@@ -229,6 +233,9 @@ export default function App() {
         <Artifacts />
         <Weapons />
         <Worlds />
+        <Pets />
+        <Classes />
+        <Races />
 
         <footer>{t('footer')}</footer>
       </main>

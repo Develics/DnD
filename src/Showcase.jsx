@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { artifacts, aui } from './artifactsData'
-import { weapons, wpui } from './weaponsData'
+import { weapons, wpui, wx } from './weaponsData'
 import { worlds, wui } from './worldsData'
 import { ui } from './godsData'
 import NineSuns from './NineSuns'
@@ -33,10 +33,73 @@ const useLang = () => {
   return i18n.language === 'ru' ? 'ru' : 'uk'
 }
 
+// Скільки карток у ряду (так само, як у CSS): 4 на широкому екрані, 2 на середньому, 1 на вузькому
+const colsFor = (w) => (w > 1150 ? 4 : w > 500 ? 2 : 1)
+const useCols = () => {
+  const [c, setC] = useState(() => colsFor(window.innerWidth))
+  useEffect(() => {
+    const on = () => setC(colsFor(window.innerWidth))
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return c
+}
+
+// Рідкість від найвищої до найнижчої
+const RANK = { mythic: 6, legendary: 5, epic: 4, rare: 3, uncommon: 2, common: 1 }
+const DOTS = ['#ff5fa8', '#f2b630', '#a65cf0', '#4a90ff', '#4fbf6a', '#aeb4bc']
+const SX = {
+  uk: { more: 'Показати все', less: 'Згорнути', best: 'Рідкість: від вищої', worst: 'Рідкість: від нижчої' },
+  ru: { more: 'Показать всё', less: 'Свернуть', best: 'Редкость: от высшей', worst: 'Редкость: от низшей' },
+}
+
+// Рядок шкоди: або готовий текст зброї, або кубики з типом шкоди
+const dmgLine = (it, l) => it[l].damage || (it.dmg ? `${it.dmg[0]} ${wx[l].dt[it.dmg[1]]}` : '')
+
+// Хват, шкода, властивості, володіння й майстерність зброї
+function WeaponStats({ it, l }) {
+  const T = wx[l]
+  if (!it.grip) return null
+  const m = it.mastery && T.mastery[it.mastery]
+  const rows = [
+    [T.grip, T.grips[it.grip]],
+    it.dmg && [T.dmg, `${it.dmg[0]} ${T.dt[it.dmg[1]]}${it.dmg[2] ? ` (${it.dmg[2]} ${T.twoHands})` : ''}`],
+    it.tags && it.tags.length > 0 && [T.tagsL, it.tags.map((k) => T.tags[k]).join(', ')],
+    it.range && [T.range, `${it.range} ${T.ft}`],
+    it.cat && [T.cat, T.cats[it.cat]],
+    it.bonus && [T.bonus, `+${it.bonus} ${T.toHit}`],
+  ].filter(Boolean)
+  return (
+    <ul className="s-stats">
+      {rows.map(([k, v]) => (
+        <li key={k}><b>{k}</b> {v}</li>
+      ))}
+      {m && (
+        <li>
+          <b>{T.masteryL}</b> {m[0]}. <span>{m[1]}</span>
+        </li>
+      )}
+    </ul>
+  )
+}
+
 // Картка показує лише картинку й назву (і шкоду, якщо вона є). Опис відкривається по кліку.
-function Items({ items, imgs, id, title }) {
+function Items({ items, imgs, id, title, filters }) {
   const l = useLang()
   const [sel, setSel] = useState(null)
+  const [f, setF] = useState('all')
+  const match = (it, k) => (k === 'all' ? true : k === 'grondar' ? it.series === 'grondar' : it.rarity === k)
+  const cols = useCols()
+  const [open, setOpen] = useState(false)
+  const [best, setBest] = useState(true)
+  const hasRarity = items.some((it) => it.rarity)
+  const filtered = items.filter((it) => match(it, f))
+  // найвища рідкість першою (або навпаки); у межах однієї рідкості порядок зберігається
+  const shown = hasRarity ? [...filtered].sort((a, b) => (best ? 1 : -1) * ((RANK[b.rarity] || 0) - (RANK[a.rarity] || 0))) : filtered
+  const limit = cols * 2
+  const visible = open ? shown : shown.slice(0, limit)
+  const canFold = shown.length > limit
+  const keys = filters ? ['all', ...filters.filter((k) => items.some((it) => match(it, k)))] : []
   const dialogRef = useRef(null)
   useDialog(dialogRef, !!sel)
 
@@ -54,21 +117,59 @@ function Items({ items, imgs, id, title }) {
   return (
     <section className="about showcase" id={id}>
       <h2>{title}</h2>
+      {(filters || hasRarity) && (
+        <div className="s-bar">
+          {filters && (
+            <div className="s-filters" role="group">
+              {keys.map((k) => (
+                <button key={k} className={f === k ? 'on' : ''} aria-pressed={f === k} onClick={() => setF(k)}>
+                  {wx[l].f[k]}
+                  <span>{items.filter((it) => match(it, k)).length}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {hasRarity && (
+            <button className={`s-sort${best ? '' : ' asc'}`} onClick={() => setBest((b) => !b)} aria-label={best ? SX[l].best : SX[l].worst}>
+              <span className="dots" aria-hidden="true">
+                {(best ? DOTS : [...DOTS].reverse()).map((c) => (
+                  <i key={c} style={{ '--c': c }} />
+                ))}
+              </span>
+              <span>{best ? SX[l].best : SX[l].worst}</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+            </button>
+          )}
+        </div>
+      )}
+      <div className={`s-wrap${canFold && !open ? ' fold' : ''}`}>
       <motion.div className="s-grid s-items" {...reveal}>
-        {items.map((it) => {
+        {visible.map((it, i) => {
           const src = imgs[norm(it.image || '')]
           return (
-            <button key={it.id} className={`s-card s-item${rar(it)}`} onClick={() => setSel(it)}>
+            <motion.button
+              key={it.id}
+              className={`s-card s-item${rar(it)}`}
+              onClick={() => setSel(it)}
+              {...(i >= limit ? { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, delay: ((i - limit) % 8) * 0.04 } } : {})}
+            >
               <span className="g-sym">{it.symbol}</span>
               {src && <img src={src} alt="" loading="lazy" />}
               <span className="g-name">
                 <strong>{it[l].name}</strong>
-                {it[l].damage && <span>{it[l].damage}</span>}
+                {dmgLine(it, l) && <span>{dmgLine(it, l)}</span>}
               </span>
-            </button>
+            </motion.button>
           )
         })}
       </motion.div>
+      </div>
+      {canFold && (
+        <button className="s-more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <span>{open ? SX[l].less : `${SX[l].more} (${shown.length})`}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+      )}
 
       {createPortal(
         <AnimatePresence>
@@ -104,10 +205,12 @@ function Items({ items, imgs, id, title }) {
                       <div>
                         <h3>{sel[l].name}</h3>
                         {sel[l].type && <p className="g-role">{sel[l].type}</p>}
-                        {sel[l].damage && <p className="s-dmg">{sel[l].damage}</p>}
+                        {sel.series && <p className="s-series">{wx[l].series}: {wx[l].seriesName[sel.series]}</p>}
+                        {dmgLine(sel, l) && <p className="s-dmg">{dmgLine(sel, l)}</p>}
                       </div>
                     </div>
                     <div className="g-lore">
+                      <WeaponStats it={sel} l={l} />
                       {sel[l].flavor && <p className="s-flavor">{sel[l].flavor}</p>}
                       {sel[l].desc && <p>{sel[l].desc}</p>}
                       {sel[l].props?.map(([name, text]) => (
@@ -115,6 +218,11 @@ function Items({ items, imgs, id, title }) {
                           <strong className="s-prop">{name}.</strong> {text}
                         </p>
                       ))}
+                      {sel[l].story && (
+                        <p>
+                          <strong className="s-prop">{wx[l].story}.</strong> {sel[l].story}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -135,7 +243,15 @@ export function Artifacts() {
 
 export function Weapons() {
   const l = useLang()
-  return <Items items={weapons} imgs={weaponImgs} id="weapons" title={wpui[l].title} />
+  return (
+    <Items
+      items={weapons}
+      imgs={weaponImgs}
+      id="weapons"
+      title={wpui[l].title}
+      filters={['mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common', 'grondar']}
+    />
+  )
 }
 
 export function Worlds() {
