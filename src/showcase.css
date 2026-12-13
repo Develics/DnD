@@ -50,30 +50,17 @@
 .s-prop { color: var(--rar, var(--gold)); }
 
 /* Weapons: rarity filter and the stat block in the window */
-.s-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; }
-.s-filters button { padding: 6px 16px; color: var(--muted); font: 400 1.1rem 'Forum', serif; cursor: pointer; background: none; border: 1px solid var(--gold-deep); border-radius: 999px; transition: background .2s, color .2s, border-color .2s; }
-.s-filters button span { margin-left: 8px; font-size: .9em; opacity: .65; }
-.s-filters button:hover { color: var(--gold); }
-.s-filters button.on { color: var(--night); background: var(--gold); border-color: var(--gold); }
 .s-stats { margin: 0 0 1em; padding: 12px 16px; list-style: none; font-size: 1.15rem; line-height: 1.5; background: #0f141c; border: 1px solid #263140; border-radius: 10px; }
 .s-stats li { margin: 2px 0; }
 .s-stats b { margin-right: 6px; color: var(--rar, var(--gold)); }
 .s-stats li span { color: var(--muted); }
 .s-series { margin: -8px 0 6px; color: var(--gold); font-style: italic; }
 
-/* Toolbar: rarity filters + sort button */
-.s-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 22px; margin: -12px 0 32px; }
-.s-sort {
   display: inline-flex; align-items: center; gap: 12px; padding: 7px 16px 7px 18px; color: var(--parchment);
   font: 400 1.1rem 'Forum', serif; cursor: pointer;
   background: linear-gradient(180deg, #d9a44122, #d9a44108); border: 1px solid var(--gold); border-radius: 999px;
   transition: box-shadow .3s, background .3s;
 }
-.s-sort:hover { background: #d9a44124; box-shadow: 0 0 22px #d9a44155; }
-.s-sort .dots { display: flex; gap: 4px; }
-.s-sort .dots i { width: 9px; height: 9px; background: var(--c); border-radius: 50%; box-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent); }
-.s-sort svg { width: 18px; height: 18px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s; }
-.s-sort.asc svg { transform: rotate(180deg); }
 
 /* Only two rows are shown; the chevron unfolds the rest */
 .s-wrap { position: relative; }
@@ -87,4 +74,46 @@
 .s-more:hover { color: var(--night); background: var(--gold); box-shadow: 0 0 28px #d9a44177; }
 .s-more svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s; }
 .s-more[aria-expanded='true'] svg { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .s-sort svg, .s-more svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .s-sort svg, .s-sort .ramp, .s-more svg, .s-chip, .s-chip .gem { transition: none; } }
+
+/* Toolbar: one glass panel with rarity chips on the left and the sort control on the right */
+.s-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px;
+  position: relative; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(1760px, 96vw); margin: -8px 0 36px; padding: 8px 10px 8px 12px;
+  background: linear-gradient(180deg, #1a102c99, #0b071499);
+  border: 1px solid var(--line-strong, #d9a44166); border-radius: 18px;
+  box-shadow: inset 0 0 0 4px #07040d, inset 0 0 0 5px #d9a4411f, 0 10px 30px #0006;
+}
+.s-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.s-chip {
+  --c: #d9a441;
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; color: var(--muted);
+  font: 400 1.05rem 'Forum', serif; cursor: pointer; background: none; border: 0; border-radius: 12px;
+  transition: color .2s, background .2s, box-shadow .25s;
+}
+.s-chip .gem { width: 9px; height: 9px; background: var(--c); border-radius: 2px; transform: rotate(45deg); opacity: .7; box-shadow: 0 0 8px color-mix(in srgb, var(--c) 70%, transparent); transition: opacity .2s, transform .25s; }
+.s-chip small { font-size: .8em; opacity: .55; }
+.s-chip:hover { color: var(--parchment); background: color-mix(in srgb, var(--c) 10%, transparent); }
+.s-chip:hover .gem { opacity: 1; }
+.s-chip.on { color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), 0 0 18px color-mix(in srgb, var(--c) 22%, transparent); }
+.s-chip.on .gem { opacity: 1; transform: rotate(45deg) scale(1.25); }
+.s-chip.on small { opacity: .85; }
+.s-sep { align-self: center; width: 1px; height: 24px; margin: 0 6px; background: linear-gradient(transparent, var(--line-strong, #d9a44166), transparent); }
+
+.s-sort {
+  display: inline-flex; align-items: center; gap: 10px; margin-left: 2px; padding: 8px 12px 8px 14px; color: var(--parchment);
+  font: 400 1.05rem 'Forum', serif; cursor: pointer;
+  background: #d9a4411a; border: 1px solid color-mix(in srgb, var(--gold) 65%, transparent); border-radius: 12px;
+  transition: background .25s, box-shadow .25s, border-color .25s;
+}
+.s-sort:hover { background: #d9a44128; border-color: var(--gold); box-shadow: 0 0 22px #d9a44140; }
+.s-sort .ramp { width: 44px; height: 6px; border-radius: 999px; background: linear-gradient(90deg, #ff5fa8, #f2b630, #a65cf0, #4a90ff, #4fbf6a, #aeb4bc); box-shadow: 0 0 10px #ff5fa840; transition: transform .35s; }
+.s-sort.asc .ramp { transform: scaleX(-1); }
+.s-sort svg { width: 18px; height: 18px; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s; }
+.s-sort.asc svg { transform: rotate(180deg); }
+
+@media (max-width: 760px) {
+  .s-bar { padding: 8px; }
+  .s-filters { justify-content: center; }
+  .s-chip, .s-sort { flex: none; }
+}

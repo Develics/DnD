@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
@@ -47,7 +47,7 @@ const useCols = () => {
 
 // Рідкість від найвищої до найнижчої
 const RANK = { mythic: 6, legendary: 5, epic: 4, rare: 3, uncommon: 2, common: 1 }
-const DOTS = ['#ff5fa8', '#f2b630', '#a65cf0', '#4a90ff', '#4fbf6a', '#aeb4bc']
+const CHIP = { all: '#d9a441', mythic: '#ff5fa8', legendary: '#f2b630', epic: '#a65cf0', rare: '#4a90ff', uncommon: '#4fbf6a', common: '#aeb4bc', grondar: '#ff8a3d' }
 const SX = {
   uk: { more: 'Показати все', less: 'Згорнути', best: 'Рідкість: від вищої', worst: 'Рідкість: від нижчої' },
   ru: { more: 'Показать всё', less: 'Свернуть', best: 'Редкость: от высшей', worst: 'Редкость: от низшей' },
@@ -119,27 +119,27 @@ function Items({ items, imgs, id, title, filters }) {
       <h2>{title}</h2>
       {(filters || hasRarity) && (
         <div className="s-bar">
-          {filters && (
-            <div className="s-filters" role="group">
-              {keys.map((k) => (
-                <button key={k} className={f === k ? 'on' : ''} aria-pressed={f === k} onClick={() => setF(k)}>
-                  {wx[l].f[k]}
-                  <span>{items.filter((it) => match(it, k)).length}</span>
-                </button>
+          <div className="s-filters" role="group">
+            {filters &&
+              keys.map((k) => (
+                <Fragment key={k}>
+                  {k === 'grondar' && <span className="s-sep" aria-hidden="true" />}
+                  <button className={`s-chip${f === k ? ' on' : ''}`} style={{ '--c': CHIP[k] }} aria-pressed={f === k} onClick={() => setF(k)}>
+                    <i className="gem" aria-hidden="true" />
+                    <span>{wx[l].f[k]}</span>
+                    <small>{items.filter((it) => match(it, k)).length}</small>
+                  </button>
+                </Fragment>
               ))}
-            </div>
-          )}
-          {hasRarity && (
-            <button className={`s-sort${best ? '' : ' asc'}`} onClick={() => setBest((b) => !b)} aria-label={best ? SX[l].best : SX[l].worst}>
-              <span className="dots" aria-hidden="true">
-                {(best ? DOTS : [...DOTS].reverse()).map((c) => (
-                  <i key={c} style={{ '--c': c }} />
-                ))}
-              </span>
-              <span>{best ? SX[l].best : SX[l].worst}</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-            </button>
-          )}
+            {filters && hasRarity && <span className="s-sep" aria-hidden="true" />}
+            {hasRarity && (
+              <button className={`s-sort${best ? '' : ' asc'}`} onClick={() => setBest((v) => !v)} aria-label={best ? SX[l].best : SX[l].worst}>
+                <span className="ramp" aria-hidden="true" />
+                <span>{best ? SX[l].best : SX[l].worst}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+              </button>
+            )}
+          </div>
         </div>
       )}
       <div className={`s-wrap${canFold && !open ? ' fold' : ''}`}>
