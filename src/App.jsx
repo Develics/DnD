@@ -141,6 +141,17 @@ function D20() {
               </linearGradient>
             </defs>
             <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" fill="url(#face)" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            {/* Light and shade on the faces (light comes from the top left): the die looks like a faceted crystal */}
+            <g stroke="none" aria-hidden="true">
+              <polygon points="50,4 10,27 50,24" fill="#fff" fillOpacity=".13" />
+              <polygon points="10,27 50,24 23,68" fill="#fff" fillOpacity=".07" />
+              <polygon points="50,4 90,27 50,24" fill="#fff" fillOpacity=".04" />
+              <polygon points="10,27 23,68 10,73" fill="#fff" fillOpacity=".05" />
+              <polygon points="90,27 50,24 77,68" fill="#000" fillOpacity=".12" />
+              <polygon points="90,27 77,68 90,73" fill="#000" fillOpacity=".22" />
+              <polygon points="23,68 77,68 50,96" fill="#000" fillOpacity=".16" />
+              <polygon points="77,68 90,73 50,96" fill="#000" fillOpacity=".28" />
+            </g>
             <polygon points="50,24 77,68 23,68" fill="none" stroke="currentColor" strokeWidth="1.2" />
             <path d="M50 4V24M10 27L50 24L90 27M90 27L77 68L90 73M77 68L50 96L23 68M23 68L10 73M10 27L23 68" fill="none" stroke="currentColor" strokeWidth="1" opacity=".7" />
             <text x="50" y="58" textAnchor="middle" fontSize="22" fill="currentColor">{n}</text>
@@ -153,6 +164,33 @@ function D20() {
       <p className="hold-hint">{t('hold')}</p>
       <DiceTray open={tray} onClose={closeTray} />
     </div>
+  )
+}
+
+// Round button in the corner: appears after the first screen and scrolls back to the top
+function ToTop() {
+  const { i18n } = useTranslation()
+  const [show, setShow] = useState(false)
+
+  useEffect(() => {
+    const on = () => setShow(window.scrollY > 700)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return (
+    <button
+      className={`to-top${show ? ' show' : ''}`}
+      tabIndex={show ? 0 : -1}
+      aria-label={i18n.language === 'ru' ? 'Наверх' : 'Нагору'}
+      onClick={() => window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' })}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 15l6-6 6 6" />
+      </svg>
+    </button>
   )
 }
 
@@ -237,8 +275,20 @@ export default function App() {
         <Classes />
         <Races />
 
-        <footer>{t('footer')}</footer>
+        <footer className="foot">
+          <div className="foot-orn" aria-hidden="true" />
+          <p className="foot-quote">{t('footer')}</p>
+          <nav className="foot-nav" aria-label={t('brand')}>
+            {NAV.filter(([id]) => id !== 'dice').map(([id, key]) => (
+              <a key={id} href={`#${id}`}>
+                {t(key)}
+              </a>
+            ))}
+          </nav>
+          <p className="foot-brand">⚜ {t('brand')}</p>
+        </footer>
       </main>
+      <ToTop />
     </>
   )
 }

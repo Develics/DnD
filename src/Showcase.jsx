@@ -61,10 +61,12 @@ function WeaponStats({ it, l }) {
   const T = wx[l]
   if (!it.grip) return null
   const m = it.mastery && T.mastery[it.mastery]
+  // Порожні елементи в it.tags (трапляються в даних) відсіюємо, щоб не показувати пустий рядок «Властивості»
+  const tags = (it.tags || []).filter((k) => T.tags[k])
   const rows = [
     [T.grip, T.grips[it.grip]],
     it.dmg && [T.dmg, `${it.dmg[0]} ${T.dt[it.dmg[1]]}${it.dmg[2] ? ` (${it.dmg[2]} ${T.twoHands})` : ''}`],
-    it.tags && it.tags.length > 0 && [T.tagsL, it.tags.map((k) => T.tags[k]).join(', ')],
+    tags.length > 0 && [T.tagsL, tags.map((k) => T.tags[k]).join(', ')],
     it.range && [T.range, `${it.range} ${T.ft}`],
     it.cat && [T.cat, T.cats[it.cat]],
     it.bonus && [T.bonus, `+${it.bonus} ${T.toHit}`],

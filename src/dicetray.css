@@ -1,37 +1,242 @@
-/* Tray with all D&D dice: opens when the hero d20 is held for 5 seconds */
+/* Меню кубиків: відкривається, якщо потримати d20 на головній 5 секунд */
 .dt-backdrop {
-  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
-  padding: 20px; background: #05030aeb;
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(ellipse 60% 50% at 50% 30%, #2a124a8c, transparent 70%), #05030aeb;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .dt-modal {
-  position: relative; width: min(760px, 100%); max-height: 90vh; overflow-y: auto;
-  padding: 32px 32px 28px; color: var(--parchment); background: #050408;
-  border: 1px solid var(--gold-deep); border-radius: 16px; box-shadow: var(--frame);
+  position: relative; width: min(980px, 100%); overflow: hidden;
+  color: var(--parchment); border: 1px solid var(--gold-deep); border-radius: 18px; box-shadow: var(--frame);
+  background:
+    radial-gradient(ellipse 70% 38% at 50% 0%, #4a2a6e59, transparent 72%),
+    radial-gradient(ellipse 55% 45% at 100% 100%, #5c1a2b47, transparent 72%),
+    #050408;
 }
-.dt-modal h3 { font: 400 2.2rem 'Forum', serif; color: var(--gold); text-align: center; margin-bottom: 24px; }
+.dt-scroll {
+  max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 34px 38px 34px;
+  scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent;
+}
+.dt-modal h3 { font: 400 2.5rem/1.1 'Forum', serif; color: var(--gold); text-align: center; text-shadow: 0 0 28px #d9a44155; }
+.dt-sub { margin-top: 6px; text-align: center; font-style: italic; color: var(--muted); }
+.dt-orn { position: relative; width: min(300px, 70%); height: 12px; margin: 14px auto 26px; background: linear-gradient(90deg, transparent, var(--gold-deep) 30%, var(--gold-deep) 70%, transparent) center / 100% 1px no-repeat; }
+.dt-orn::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px;
+  background: var(--gold); box-shadow: 0 0 12px var(--gold); transform: translate(-50%, -50%) rotate(45deg);
+}
 .dt-close {
-  position: absolute; top: 14px; right: 16px; padding: 6px 10px;
-  background: none; border: 0; color: var(--parchment); font-size: 1.4rem; cursor: pointer;
+  position: absolute; top: 14px; right: 16px; z-index: 3; width: 40px; height: 40px; padding: 0;
+  display: grid; place-items: center; cursor: pointer; font-size: 1.3rem; line-height: 1;
+  color: var(--parchment); background: #0a0612d9; border: 1px solid #d9a4412e; border-radius: 50%;
+  transition: color .2s, border-color .2s, background .2s;
 }
-.dt-close:hover { color: var(--gold); }
+.dt-close:hover { color: var(--gold); border-color: var(--line-strong); background: #d9a44112; }
+.dt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.dt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 18px; }
+/* Розкладка: зліва вибір кубиків, праворуч результат. На вузькому екрані результат іде під кнопкою «Кинути» */
+.dt-grid { display: grid; gap: 22px 30px; align-items: stretch; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.dt-col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.dt-right .dt-result { flex: 1 1 auto; }
+
+.dt-sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dt-sechead h4 { font: 400 1.35rem 'Forum', serif; color: var(--gold); }
+.dt-sechead span { font-size: .95rem; font-style: italic; color: var(--muted); text-align: right; }
+
+/* Кубики на полиці */
+.dt-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 12px; padding-top: 6px; }
+.dt-slot { position: relative; }
 .dt-die {
-  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 10px;
-  color: var(--gold); background: none; cursor: pointer;
-  border: 1px solid #d9a44144; border-radius: 12px;
-  transition: border-color .25s, box-shadow .25s, background .25s;
+  width: 100%; display: flex; flex-direction: column; align-items: center; padding: 12px 4px 8px;
+  color: var(--gold); font: inherit; cursor: pointer;
+  background: linear-gradient(180deg, #ffffff0b, transparent 62%), #0d0818;
+  border: 1px solid #d9a4413d; border-radius: 14px;
+  transition: translate .22s cubic-bezier(.2, .7, .2, 1), border-color .25s, box-shadow .25s, background .25s, scale .15s;
 }
-.dt-die:hover { border-color: var(--gold); background: #d9a44110; box-shadow: 0 0 26px #d9a44144; }
-.dt-die svg { width: 84px; height: 84px; overflow: visible; filter: drop-shadow(0 0 12px #d9a44155); }
+.dt-die svg { width: 100%; max-width: 68px; aspect-ratio: 1; overflow: visible; filter: drop-shadow(0 0 9px #d9a44144); transition: filter .25s, scale .25s; }
 .dt-die text { font-family: 'Forum', serif; }
-.dt-label { font: 400 1.15rem 'Forum', serif; color: var(--muted); }
+.dt-label { margin-top: 2px; font: 400 1.15rem 'Forum', serif; color: var(--muted); transition: color .2s; }
+.dt-die:active { scale: .96; }
+.dt-slot.on .dt-die {
+  border-color: var(--gold); box-shadow: inset 0 0 24px #d9a44120, 0 0 22px #d9a44133;
+  background: radial-gradient(circle at 50% 28%, #d9a44124, transparent 70%), #130c22;
+}
+.dt-slot.on .dt-label { color: var(--gold); }
+@media (hover: hover) {
+  .dt-die:hover { translate: 0 -3px; border-color: var(--gold); box-shadow: 0 12px 28px #000a, 0 0 24px #d9a44133; }
+  .dt-die:hover svg { filter: drop-shadow(0 0 14px #d9a44199); scale: 1.06; }
+  .dt-die:hover .dt-label { color: var(--gold); }
+}
+.dt-badge {
+  position: absolute; top: -9px; right: -7px; z-index: 2; min-width: 26px; height: 26px; padding: 0 6px;
+  display: grid; place-items: center; pointer-events: none; font: 400 1.05rem/1 'Forum', serif; color: #1b0f08;
+  background: linear-gradient(180deg, #f6d58a, #d9a441); border: 1px solid #fff2c2; border-radius: 13px; box-shadow: 0 2px 10px #000a, 0 0 12px #d9a44166;
+}
+.dt-minus {
+  position: absolute; top: -9px; left: -7px; z-index: 2; width: 26px; height: 26px; padding: 0 0 2px;
+  display: grid; place-items: center; cursor: pointer; font-size: 1.2rem; line-height: 1; color: var(--gold);
+  background: #120b1f; border: 1px solid var(--gold-deep); border-radius: 50%; box-shadow: 0 2px 8px #000a;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.dt-minus:hover { color: #1b0f08; background: var(--gold); border-color: var(--gold); }
+.dt-clear {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 4px; cursor: pointer;
+  color: var(--muted); font: 400 1.05rem 'Forum', serif; background: none; border: 1px dashed #d9a44155; border-radius: 14px;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.dt-clear svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dt-clear:hover:not(:disabled) { color: var(--gold); border-color: var(--gold); background: #d9a44110; }
+.dt-clear:disabled { opacity: .35; cursor: default; }
+.dt-slot.shake { animation: dt-shake .35s; }
+@keyframes dt-shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
 
-.dt-last { min-height: 1.4em; margin-top: 26px; text-align: center; font: 400 2rem 'Forum', serif; color: var(--gold); }
-.dt-verdict { text-align: center; font-style: italic; color: var(--gold); }
-.dt-hist { margin-top: 10px; text-align: center; font-size: 1rem; color: var(--muted); }
+/* Модифікатор */
+.dt-modrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.dt-step {
+  display: inline-grid; grid-template-columns: 42px 68px 42px; align-items: stretch; overflow: hidden;
+  background: #0d0818; border: 1px solid var(--line-strong); border-radius: 999px;
+}
+.dt-step button {
+  padding: 0 0 2px; font-size: 1.4rem; line-height: 1; color: var(--gold); background: none; border: 0; cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.dt-step button:hover:not(:disabled) { color: #1b0f08; background: var(--gold); }
+.dt-step button:disabled { opacity: .3; cursor: default; }
+.dt-step input {
+  width: 100%; min-width: 0; padding: 7px 0 5px; text-align: center; font: 400 1.5rem 'Forum', serif; color: var(--parchment);
+  background: none; border: 0; border-inline: 1px solid #d9a4412e; outline-offset: -3px;
+}
+.dt-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.dt-quick button {
+  min-width: 46px; padding: 6px 10px 4px; cursor: pointer; font: 400 1.15rem 'Forum', serif; color: var(--muted);
+  background: none; border: 1px solid #d9a4413d; border-radius: 999px; transition: color .2s, border-color .2s, background .2s;
+}
+.dt-quick button:hover { color: var(--gold); border-color: var(--gold); }
+.dt-quick button.on { color: #1b0f08; background: var(--gold); border-color: var(--gold); box-shadow: 0 0 16px #d9a44166; }
 
-@media (max-width: 500px) {
-  .dt-modal { padding: 28px 18px 22px; }
-  .dt-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+/* Набір і кнопка «Кинути» */
+.dt-rollbox { display: grid; gap: 12px; }
+.dt-formula {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 9px 16px 7px;
+  background: #0d0818; border: 1px solid #d9a4412e; border-radius: 12px;
+}
+.dt-formula span { font-size: .95rem; font-style: italic; color: var(--muted); }
+.dt-formula strong { font: 400 1.7rem/1.2 'Forum', serif; color: var(--gold); text-align: right; overflow-wrap: anywhere; }
+.dt-roll {
+  position: relative; overflow: hidden; width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 14px 20px 12px; cursor: pointer; font: 400 1.7rem/1.2 'Forum', serif; letter-spacing: .04em; color: #1b0f08;
+  background: linear-gradient(180deg, #f6d58a, #d9a441 55%, #a97a25); border: 1px solid #f6dc9a; border-radius: 14px;
+  box-shadow: 0 8px 26px #d9a44138, inset 0 1px 0 #fff7;
+  transition: translate .2s cubic-bezier(.2, .7, .2, 1), box-shadow .25s, filter .25s;
+}
+.dt-roll svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.dt-roll::after {
+  content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, #fff6 50%, transparent 62%);
+  translate: -120% 0; transition: translate .7s;
+}
+@media (hover: hover) {
+  .dt-roll:hover:not(:disabled) { translate: 0 -2px; filter: brightness(1.06); box-shadow: 0 14px 38px #d9a44166, inset 0 1px 0 #fff9; }
+  .dt-roll:hover:not(:disabled)::after { translate: 120% 0; }
+}
+.dt-roll:active:not(:disabled) { translate: 0 1px; }
+.dt-roll:disabled { cursor: default; color: var(--muted); background: #ffffff06; border: 1px dashed #d9a44155; box-shadow: none; }
+
+/* Результат */
+.dt-result {
+  position: relative; min-height: 330px; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 22px;
+  background: radial-gradient(ellipse 85% 55% at 50% 0%, #4a2a6e47, transparent 72%), var(--surface);
+  border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: inset 0 0 0 5px #05040899, inset 0 0 0 6px #d9a4411f;
+  transition: border-color .4s, box-shadow .4s;
+}
+.dt-result.crit { border-color: var(--gold); box-shadow: inset 0 0 0 5px #05040899, inset 0 0 0 6px #d9a4411f, 0 0 40px #d9a44155; }
+.dt-result.fail { border-color: #c4473a99; box-shadow: inset 0 0 0 5px #05040899, inset 0 0 0 6px #c4473a33, 0 0 34px #c4473a44; }
+.dt-idle { flex: 1; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: var(--muted); }
+.dt-idle svg { width: 104px; height: 104px; fill: none; stroke: var(--gold-deep); stroke-width: 1.6; stroke-linejoin: round; opacity: .55; animation: dt-float 6s ease-in-out infinite; }
+.dt-idle p { max-width: 24ch; font-style: italic; }
+@keyframes dt-float { 50% { translate: 0 -6px; rotate: 4deg; } }
+
+.dt-rformula { text-align: center; font-style: italic; color: var(--muted); font-size: 1.1rem; }
+.dt-rows { list-style: none; display: grid; gap: 8px; }
+.dt-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid #d9a4411f; }
+.dt-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.dt-rowlabel { font: 400 1.15rem 'Forum', serif; color: var(--muted); }
+.dt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dt-sub-sum { font: 400 1.2rem 'Forum', serif; color: var(--muted); }
+.dt-chip { display: block; width: 46px; height: 46px; color: var(--gold); filter: drop-shadow(0 0 7px #d9a44144); }
+.dt-chip svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dt-chip text { font-family: 'Forum', serif; }
+.dt-chip.rolling { animation: dt-tumble .32s linear infinite; animation-delay: calc(var(--i) * -70ms); }
+.dt-chip.settle { animation: dt-pop .5s cubic-bezier(.2, 1.7, .4, 1) both; animation-delay: calc(var(--i) * 55ms); }
+.dt-chip.crit { color: #fff1c4; filter: drop-shadow(0 0 10px var(--gold)); }
+.dt-chip.fail { color: #ff9a8a; filter: drop-shadow(0 0 10px #c4473a); }
+@keyframes dt-tumble {
+  0% { transform: rotate(-14deg) translateY(0); } 25% { transform: rotate(12deg) translateY(-6px); }
+  50% { transform: rotate(-10deg) translateY(0); } 75% { transform: rotate(14deg) translateY(-5px); } 100% { transform: rotate(-14deg) translateY(0); }
+}
+@keyframes dt-pop { 0% { transform: scale(.5) rotate(-30deg); } 100% { transform: none; } }
+.dt-modchip {
+  display: inline-grid; place-items: center; min-width: 46px; height: 46px; padding: 2px 12px 0; font: 400 1.6rem 'Forum', serif; color: var(--gold);
+  background: #0d0818; border: 1px solid var(--gold-deep); border-radius: 999px;
+}
+.dt-total {
+  margin-top: auto; padding-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 0;
+  background: linear-gradient(90deg, transparent, #d9a4412e 20%, #d9a4412e 80%, transparent) top / 100% 1px no-repeat;
+}
+.dt-total span { font: 400 1.05rem 'Forum', serif; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+.dt-total strong {
+  display: block; min-width: 2ch; font: 400 5rem/1.05 'Forum', serif; color: var(--gold); text-align: center;
+  text-shadow: 0 0 34px #d9a44199, 0 0 8px #d9a44155;
+}
+.dt-result.crit .dt-total strong { color: #fff1c4; text-shadow: 0 0 40px var(--gold), 0 0 12px #f6d58a; }
+.dt-result.fail .dt-total strong { color: #ff9a8a; text-shadow: 0 0 34px #c4473a; }
+.dt-verdict { text-align: center; font-style: italic; font-size: 1.25rem; color: var(--gold); }
+.dt-result.fail .dt-verdict { color: #ff9a8a; }
+
+/* Історія */
+.dt-histbox .dt-sechead { margin-bottom: 8px; }
+.dt-hist { list-style: none; display: grid; gap: 4px; }
+.dt-hist button {
+  width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 12px 4px; cursor: pointer;
+  font: inherit; font-size: 1.05rem; color: var(--parchment); text-align: left; background: #ffffff05; border: 1px solid transparent; border-radius: 8px;
+  transition: border-color .2s, background .2s;
+}
+.dt-hist button:hover { border-color: var(--line-strong); background: #d9a44112; }
+.dt-hist b { font: 400 1.3rem 'Forum', serif; color: var(--gold); }
+
+@media (max-width: 860px) {
+  .dt-scroll { padding: 30px 22px 28px; }
+  .dt-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "shelf" "mod" "roll" "result" "hist"; }
+  .dt-col { display: contents; }
+  .dt-shelfbox { grid-area: shelf; }
+  .dt-modbox { grid-area: mod; }
+  .dt-rollbox { grid-area: roll; }
+  .dt-result { grid-area: result; min-height: 0; }
+  .dt-histbox { grid-area: hist; }
+  .dt-total strong { font-size: 4.2rem; }
+}
+@media (max-width: 520px) {
+  .dt-backdrop { padding: 10px; }
+  .dt-scroll { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); padding: 26px 14px 22px; }
+  .dt-modal h3 { font-size: 2.1rem; }
+  .dt-sub { font-size: 1.05rem; }
+  .dt-orn { margin: 12px auto 20px; }
+  .dt-shelf { gap: 16px 8px; }
+  .dt-die { padding: 10px 2px 6px; }
+  .dt-sechead span { display: none; }
+  .dt-result { padding: 16px 14px 18px; }
+  .dt-row { grid-template-columns: 100px minmax(0, 1fr) auto; gap: 8px; }
+  .dt-rowlabel { font-size: 1.05rem; }
+  .dt-chip { width: 40px; height: 40px; }
+  .dt-total strong { font-size: 3.8rem; }
+  .dt-formula strong { font-size: 1.5rem; }
+}
+@media (pointer: coarse) {
+  .dt-minus, .dt-badge { top: -11px; }
+  .dt-minus { width: 32px; height: 32px; left: -9px; }
+  .dt-badge { min-width: 28px; height: 28px; }
+  .dt-step { grid-template-columns: 50px 68px 50px; }
+  .dt-step button { min-height: 46px; }
+  .dt-quick button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-idle svg, .dt-chip, .dt-slot.shake { animation: none; }
+  .dt-die, .dt-die svg, .dt-roll, .dt-roll::after { transition: none; }
 }

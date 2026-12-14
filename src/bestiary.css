@@ -1,0 +1,199 @@
+/* Бестіарій арени: вкладки «Персонажі / Монстри», пошук, фільтри, список монстрів.
+   Підключається після world.css і лише доповнює його. */
+
+/* Трей стає колонкою: вкладки зверху, список посередині (прокручується), кнопки знизу */
+.ar-tray.bs-tray {
+  display: flex; flex-direction: column; max-height: min(74vh, 800px); padding: 12px 14px 12px;
+}
+.bs-panel { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.bs-panel[hidden] { display: none; }
+.bs-foot { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; }
+.bs-foot .ar-action { margin-top: 0; padding: 8px 6px; font-size: 1rem; white-space: nowrap; }
+.bs-tray .ar-hint { margin: 0 0 8px; font-size: .9rem; line-height: 1.3; flex: none; }
+.bs-tray .ar-chips { margin-bottom: 8px; }
+
+/* Вкладки */
+.ar-tabs {
+  flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 12px;
+  background: #120b1f; border: 1px solid #d9a44133; border-radius: 12px;
+}
+.ar-tab {
+  min-width: 0; padding: 8px 6px; cursor: pointer; white-space: nowrap;
+  font: 400 1.08rem 'Forum', serif; letter-spacing: .02em; color: var(--muted);
+  background: none; border: 1px solid transparent; border-radius: 9px;
+  transition: color .2s, background .25s, box-shadow .25s;
+}
+.ar-tab:hover { color: var(--parchment); }
+.ar-tab.on {
+  color: #1a0f08; background: linear-gradient(180deg, #ecc468, #c8912f);
+  border-color: var(--gold); box-shadow: 0 0 16px #d9a44144;
+}
+.ar-tab em { font-style: normal; font-size: .82em; opacity: .7; margin-left: 2px; }
+
+/* Швидкий ряд: останні додані монстри */
+.bs-quick {
+  flex: none; display: flex; justify-content: space-between; gap: 6px; margin: 0 -2px 8px; padding: 2px 2px 4px;
+  overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent;
+}
+.bs-q {
+  flex: none; width: 50px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0;
+  cursor: pointer; color: inherit; font: inherit; background: none; border: 0;
+}
+.bs-q .bs-face { width: 40px; height: 40px; font-size: 1.3rem; }
+/* у вузькому трее вміщається п'ять; на телефоні (трей під картою) — всі вісім із прокруткою */
+.bs-q:nth-child(n + 6) { display: none; }
+.bs-qn {
+  width: 100%; font: 400 .74rem/1.1 'Forum', serif; text-align: center; color: var(--muted);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+}
+.bs-q:hover .bs-qn { color: var(--parchment); }
+
+/* Іконка монстра (емодзі або картинка), рамка залежить від типу */
+.bs-face {
+  position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: 50%; overflow: hidden; font-size: 1.4rem; line-height: 1;
+  background: radial-gradient(circle at 50% 35%, #4a2a6e, #170c2a 70%);
+  border: 2px solid var(--tc, #c4473a); transition: box-shadow .2s, transform .2s;
+}
+.bs-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* картинка з dnd.su лежить поверх емодзі; суцільний фон не дає емодзі просвічувати крізь прозорі PNG */
+.su-img { object-position: 50% 30%; background: #120b22; }
+.bs-q:hover .bs-face, .bs-row:hover .bs-face { transform: scale(1.07); box-shadow: 0 0 16px #d9a44166; }
+
+/* Пошук */
+.bs-search { position: relative; flex: none; margin-bottom: 8px; }
+.bs-search input {
+  width: 100%; padding: 9px 34px 9px 36px; color: var(--parchment); font: 500 1.08rem 'Cormorant Garamond', serif;
+  background: #120b1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9a441' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L21 21'/%3E%3C/svg%3E") no-repeat 11px 50% / 16px;
+  border: 1px solid #d9a44166; border-radius: 9px; outline: none; transition: border-color .2s, box-shadow .2s;
+  -webkit-appearance: none; appearance: none;
+}
+.bs-search input::placeholder { color: #8d8399; }
+.bs-search input::-webkit-search-cancel-button { display: none; }
+.bs-search input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #d9a44122; }
+.bs-clear {
+  position: absolute; top: 50%; right: 6px; width: 26px; height: 26px; padding: 0; transform: translateY(-50%); cursor: pointer;
+  font-size: .8rem; color: var(--muted); background: #ffffff10; border: 0; border-radius: 50%;
+}
+.bs-clear:hover { color: #fff; background: #c4473a; }
+
+/* Фільтри */
+.bs-filters { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.bs-filters select {
+  width: 100%; min-width: 0; padding: 8px 26px 8px 10px; color: var(--parchment); font: 400 1rem 'Forum', serif;
+  background: #120b1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23d9a441' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 11px;
+  border: 1px solid #d9a44166; border-radius: 9px; cursor: pointer; outline: none; text-overflow: ellipsis;
+  -webkit-appearance: none; appearance: none; transition: border-color .2s, box-shadow .2s;
+}
+.bs-filters select:hover, .bs-filters select:focus { border-color: var(--gold); }
+.bs-filters select:focus { box-shadow: 0 0 0 3px #d9a44122; }
+.bs-filters option { color: var(--parchment); background: #120b1f; }
+
+/* Лічильник, скидання, сортування */
+.bs-meta {
+  flex: none; display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; font-size: .95rem; color: var(--muted);
+}
+.bs-reset {
+  padding: 2px 4px; cursor: pointer; font: inherit; color: var(--gold); background: none; border: 0; border-radius: 4px;
+}
+.bs-reset:hover { text-decoration: underline; }
+.bs-sort { display: inline-flex; margin-left: auto; border: 1px solid #d9a44155; border-radius: 999px; overflow: hidden; }
+.bs-sort button {
+  padding: 2px 11px; cursor: pointer; font: 400 .9rem 'Forum', serif; color: var(--muted);
+  background: none; border: 0; transition: background .2s, color .2s;
+}
+.bs-sort button:hover { color: var(--parchment); }
+.bs-sort button.on { color: #1a0f08; background: var(--gold); }
+
+/* Список */
+.bs-list {
+  flex: 1 1 auto; min-height: 190px; overflow-y: auto; margin: 0 -6px; padding: 0 6px;
+  scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); align-content: start; gap: 2px 8px;
+}
+.bs-row {
+  display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 3px; border-radius: 12px;
+  content-visibility: auto; contain-intrinsic-size: auto 48px; transition: background .2s;
+}
+.bs-row:hover { background: #d9a44114; }
+.bs-add {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 2px; cursor: pointer;
+  border-radius: 10px; user-select: none; -webkit-user-select: none;
+}
+.bs-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bs-txt b {
+  font: 400 1.06rem/1.12 'Forum', serif; color: var(--parchment); font-weight: 400;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+}
+.bs-txt small { font-size: .82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bs-txt i { font-style: normal; color: var(--gold); }
+.bs-btn {
+  flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  font: inherit; font-size: 1rem; line-height: 1; color: var(--parchment); text-decoration: none;
+  background: none; border: 1px solid transparent; border-radius: 50%; opacity: .6;
+  transition: opacity .2s, border-color .2s, background .2s;
+}
+.bs-row:hover .bs-btn, .bs-btn:focus-visible { opacity: 1; }
+.bs-btn:hover { border-color: var(--gold-deep); background: #d9a44122; }
+.bs-btn.x { font-size: 1.25rem; color: #e0685a; }
+.bs-btn.x:hover { color: #fff; background: #c4473a; border-color: #c4473a; }
+.bs-add:focus-visible, .bs-btn:focus-visible, .bs-q:focus-visible, .ar-tab:focus-visible,
+.bs-sort button:focus-visible, .bs-reset:focus-visible, .bs-clear:focus-visible {
+  outline: 2px solid var(--gold); outline-offset: 2px;
+}
+.bs-empty {
+  grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; padding: 26px 8px; text-align: center; color: var(--muted);
+}
+.bs-empty b { font: 400 1.2rem 'Forum', serif; color: var(--parchment); font-weight: 400; }
+
+.bs-credit {
+  flex: none; margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
+  font-size: .82rem; line-height: 1.3; color: var(--muted);
+}
+/* перемикач «🖼 Картинки» (картинки монстрів беруться з dnd.su) */
+.bs-net {
+  flex: none; padding: 2px 10px; font: inherit; font-size: .8rem; line-height: 1.4; color: var(--muted); cursor: pointer;
+  background: none; border: 1px solid #d9a44133; border-radius: 999px; transition: color .2s, border-color .2s, background .2s;
+}
+.bs-net:hover { color: var(--parchment); border-color: var(--gold-deep); }
+.bs-net.on { color: var(--gold); border-color: var(--gold-deep); background: #d9a4411a; }
+.bs-net:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bs-credit a { color: var(--gold); text-decoration: none; white-space: nowrap; }
+.bs-credit a:hover { text-decoration: underline; }
+
+/* Кнопка «📖» у панелі виділеного токена на карті */
+.ar-doc {
+  padding: 0 2px 0 6px; font-size: 1rem; line-height: 1.4; text-decoration: none; cursor: pointer;
+  display: inline-grid; place-items: center;
+}
+
+/* Планшет і телефон: трей під картою, список має власну висоту */
+@media (max-width: 1000px) {
+  .ar-tray.bs-tray { max-height: none; }
+  .bs-q:nth-child(n + 6) { display: flex; }
+  .bs-quick { justify-content: flex-start; gap: 10px; }
+  .bs-list { flex: none; min-height: 0; max-height: min(62vh, 560px); }
+  .bs-face { width: 44px; height: 44px; }
+  /* «◀ До світу» і «✕» висять над прокруткою: даємо їм фон і шар, щоб текст і токени не просвічували */
+  .ar-back, .ar-modal .g-close {
+    z-index: 1000; background: rgba(8, 6, 14, .9); border-radius: 999px;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+}
+@media (max-width: 520px) {
+  .ar-tab { font-size: 1rem; }
+}
+@media (hover: none) { .bs-btn { opacity: .95; } }
+@media (pointer: coarse) {
+  .bs-row { padding: 5px 4px 5px 3px; }
+  .bs-btn { width: 44px; height: 44px; }
+  .ar-doc { min-width: 40px; min-height: 40px; font-size: 1.3rem; }
+  .bs-filters select, .bs-search input { min-height: 44px; font-size: 1.05rem; }
+  .bs-sort button { padding: 6px 13px; }
+  .bs-net { min-height: 32px; padding: 3px 12px; }
+  .ar-tab { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs-face, .bs-row, .ar-tab { transition: none; }
+  .bs-q:hover .bs-face, .bs-row:hover .bs-face { transform: none; }
+}
