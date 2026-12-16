@@ -8,15 +8,12 @@ import { worlds, wui } from './worldsData'
 import { ui } from './godsData'
 import NineSuns from './NineSuns'
 import { useDialog } from './useDialog'
+import { imageMap } from './assetMap'
 import './showcase.css'
 
 // Картинки: src/assets/artifacts/*, weapons/* і worlds/*. Регістр і розширення не важливі.
 const norm = (s) => s.toLowerCase().replace(/[\s_]+/g, ' ').trim()
-const load = (files) => {
-  const out = {}
-  for (const [path, url] of Object.entries(files)) out[norm(path.split('/').pop().replace(/\.[^.]+$/, ''))] = url
-  return out
-}
+const load = (files) => imageMap(files, norm)
 const artImgs = load(import.meta.glob('./assets/artifacts/*', { eager: true, query: '?url', import: 'default' }))
 const weaponImgs = load(import.meta.glob('./assets/weapons/*', { eager: true, query: '?url', import: 'default' }))
 const worldImgs = load(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' }))
@@ -156,7 +153,7 @@ function Items({ items, imgs, id, title, filters }) {
               {...(i >= limit ? { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, delay: ((i - limit) % 8) * 0.04 } } : {})}
             >
               <span className="g-sym">{it.symbol}</span>
-              {src && <img src={src} alt="" loading="lazy" />}
+              {src && <img src={src} alt="" loading="lazy" decoding="async" />}
               <span className="g-name">
                 <strong>{it[l].name}</strong>
                 {dmgLine(it, l) && <span>{dmgLine(it, l)}</span>}
@@ -268,7 +265,7 @@ export function Worlds() {
           const inner = (
             <>
               <span className="g-sym">{w.symbol}</span>
-              {src && <img src={src} alt="" loading="lazy" />}
+              {src && <img src={src} alt="" loading="lazy" decoding="async" />}
               <span className="g-name">
                 <strong>{w[l].name}</strong>
                 {w[l].tag && <span>{w[l].tag}</span>}

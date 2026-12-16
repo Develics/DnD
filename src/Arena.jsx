@@ -4,6 +4,7 @@ import { characters, nsUi } from './nineSunsData'
 import { ALIAS, MONSTERS, QUICK, TYPES, TYPE_COLOR, TYPE_NAME, monUi, suUrl } from './monstersData'
 import { createMusic } from './music'
 import { useDialog } from './useDialog'
+import { imageMap } from './assetMap'
 import './world.css'
 import './bestiary.css'
 
@@ -13,18 +14,7 @@ import './bestiary.css'
 // src/assets/monsters/<id>.png (id — англійська назва через дефіс: goblin, adult-red-dragon …; підійде й назва
 // українською чи російською). Файл з іншою назвою додасться як окремий монстр.
 // Музика (необов’язково): src/assets/music/forest|battle|tavern|city.*
-const load = (files) => {
-  const out = {}
-  for (const [path, url] of Object.entries(files))
-    out[
-      path
-        .split('/')
-        .pop()
-        .replace(/\.[^.]+$/, '')
-        .toLowerCase()
-    ] = url
-  return out
-}
+const load = (files) => imageMap(files)
 const worldImgs = load(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' }))
 const charImgs = load(import.meta.glob('./assets/characters/*', { eager: true, query: '?url', import: 'default' }))
 const monsterImgs = load(import.meta.glob('./assets/monsters/*', { eager: true, query: '?url', import: 'default' }))

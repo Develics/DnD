@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { EGGS, PETS, UI } from './petsData'
 import { buildPet } from './petsStats'
 import { useDialog } from './useDialog'
+import { imageMap } from './assetMap'
 import './pets.css'
 
 // Картинки яєць: src/assets/eggs/<id>.* (white, runic, water, scaly, frozen, azure, crystal, cosmic, demonic, divine)
 const eggFiles = import.meta.glob('./assets/eggs/*', { eager: true, query: '?url', import: 'default' })
-const eggImgs = {}
-for (const [path, url] of Object.entries(eggFiles)) eggImgs[path.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase()] = url
+const eggImgs = imageMap(eggFiles)
 
 const useLang = () => {
   const { i18n } = useTranslation()
@@ -161,7 +161,7 @@ function EggWindow({ egg, l, onClose }) {
               <div className="p-empty">
                 <div className="p-egg-img big" style={{ '--egg': egg.color }}>
                   <span className="p-egg-sym">{egg.sym}</span>
-                  {src && <img src={src} alt="" />}
+                  {src && <img src={src} alt="" decoding="async" />}
                 </div>
                 <p className="p-edesc">{egg[l].desc}</p>
                 <p className="p-hint">{T.pickHint}</p>
@@ -210,7 +210,7 @@ export default function Pets() {
               whileTap={{ scale: 0.98 }}
             >
               <span className="p-egg-sym">{e.sym}</span>
-              {src && <img src={src} alt="" loading="lazy" />}
+              {src && <img src={src} alt="" loading="lazy" decoding="async" />}
               <span className="p-egg-shade" />
               <span className="p-egg-tier">{T.tiers[tr]}</span>
               <span className="p-egg-plate">

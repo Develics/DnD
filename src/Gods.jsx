@@ -3,24 +3,85 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { gods as defaultGods, ui } from './godsData'
-import { lore } from './lore'
 import { perks, pick, pui } from './perks'
 import { useDialog } from './useDialog'
+import { imageMap, videoMap } from './assetMap'
 import './gods.css'
 
 // Картинки лежать у src/assets/gods. Регістр, пробіли, підкреслення й розширення (.jpg/.png) не важливі.
 const norm = (s) => s.toLowerCase().replace(/[\s_]+/g, ' ').trim()
+// Для кожного бога: Name.webp — легка картинка-постер, Name.mp4 / Name.webm — анімація (відео).
+// Постер видно одразу, анімація підвантажується лише коли картка на екрані.
 const imgFiles = import.meta.glob('./assets/gods/*', { eager: true, query: '?url', import: 'default' })
-const imgs = {}
-for (const [path, url] of Object.entries(imgFiles)) {
-  imgs[norm(path.split('/').pop().replace(/\.[^.]+$/, ''))] = url
-}
+const imgs = imageMap(imgFiles, norm)
+const vids = videoMap(imgFiles, norm)
 const pic = (name) => (name ? imgs[norm(name)] : undefined)
 
-// Легенди лежать у src/lore.js (ключ — ім’я бога малими літерами).
-const loreOf = (g, l) => {
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function GodPic({ name, alt = '', className = '', active = true }) {
+  const poster = pic(name)
+  const srcs = name ? vids[norm(name)] : undefined
+  const ref = useRef(null)
+  const [on, setOn] = useState(false)
+
+  useEffect(() => {
+    const v = ref.current
+    if (!v || !active || reduced()) return
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) v.play().catch(() => {})
+        else v.pause()
+      },
+      { rootMargin: '160px' }
+    )
+    io.observe(v)
+    return () => io.disconnect()
+  }, [active])
+
+  if (!poster && !srcs) return null
+  return (
+    <>
+      {poster && <img className={className} src={poster} alt={alt} loading="lazy" decoding="async" />}
+      {srcs && (
+        <video
+          ref={ref}
+          className={`g-vid ${className}${on ? ' on' : ''}`}
+          muted
+          loop
+          playsInline
+          preload="none"
+          aria-hidden="true"
+          tabIndex={-1}
+          disablePictureInPicture
+          onPlaying={() => setOn(true)}
+        >
+          {srcs.map((s) => (
+            <source key={s.type} src={s.src} type={s.type} />
+          ))}
+        </video>
+      )}
+    </>
+  )
+}
+
+// Легенди лежать у src/lore.js (ключ — ім’я бога малими літерами). Файл великий, тому він
+// вантажиться окремо, одразу після показу сторінки, і не гальмує перше відкриття сайту.
+let loreCache = null
+const useLore = () => {
+  const [lore, setLore] = useState(loreCache)
+  useEffect(() => {
+    if (loreCache) return
+    import('./lore').then((m) => {
+      loreCache = m.lore
+      setLore(m.lore)
+    })
+  }, [])
+  return lore
+}
+const loreOf = (lore, g, l) => {
   const key = g.name.toLowerCase()
-  return lore[l]?.[key] || lore.uk[key] || []
+  return lore?.[l]?.[key] || lore?.uk?.[key] || []
 }
 
 // Chances on the d20: numbers from BUFF_FROM up are buffs (6–20 = 75%), the rest are debuffs (1–5 = 25%)
@@ -32,6 +93,8 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
   const { i18n } = useTranslation()
   const l = i18n.language === 'ru' ? 'ru' : 'uk'
   const [sel, setSel] = useState(null)
+  const lore = useLore()
+  const [warm, setWarm] = useState(null) // бог, над чиєю карткою вже наводили мишку (тоді вантажимо другу анімацію)
   const track = useRef(null)
   const [edge, setEdge] = useState({ start: true, end: false })
 
@@ -135,10 +198,10 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
 
         <div className="g-track" ref={track} onScroll={syncEdge}>
           {list.map((g) => (
-            <button key={g.id} className="g-card" onClick={() => setSel(g)}>
+            <button key={g.id} className="g-card" onClick={() => setSel(g)} onPointerEnter={() => g.hover && setWarm(g.id)}>
               <span className="g-sym">{g.symbol}</span>
-              {pic(g.image) && <img src={pic(g.image)} alt="" />}
-              {pic(g.hover) && <img className="g-alt" src={pic(g.hover)} alt="" />}
+              <GodPic name={g.image} />
+              {g.hover && <GodPic name={g.hover} className="g-alt" active={warm === g.id} />}
               <span className="g-name">
                 <strong>{g.name}</strong>
                 <span>{g[l].role}</span>
@@ -194,7 +257,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
                   >
                     <figure className="g-portrait">
                       <span className="g-sym">{sel.symbol}</span>
-                      {pic(sel.image) && <img src={pic(sel.image)} alt={sel.name} />}
+                      <GodPic name={sel.image} alt={sel.name} />
                     </figure>
                     <div className="g-text">
                       <div className="g-head">
@@ -225,7 +288,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
                         )}
                       </div>
                       <div className="g-lore">
-                        {loreOf(sel, l).map((p, i) => (
+                        {loreOf(lore, sel, l).map((p, i) => (
                           <p key={i}>{p}</p>
                         ))}
                       </div>

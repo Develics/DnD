@@ -1,18 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { characters, nsUi, story } from './nineSunsData'
-import Arena from './Arena'
 import { useDialog } from './useDialog'
+import { imageMap } from './assetMap'
 import './world.css'
 
+// Арена (бестіарій, музика) вантажиться окремо — лише коли її відкривають
+const loadArena = () => import('./Arena')
+const Arena = lazy(loadArena)
+
 // Карта світу: src/assets/worlds/nine-suns-map.*  ·  портрети: src/assets/characters/<id>.*
-const load = (files) => {
-  const out = {}
-  for (const [path, url] of Object.entries(files)) out[path.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase()] = url
-  return out
-}
+const load = (files) => imageMap(files)
 const worldImgs = load(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' }))
 const charImgs = load(import.meta.glob('./assets/characters/*', { eager: true, query: '?url', import: 'default' }))
 const mapSrc = worldImgs['nine-suns-map']
@@ -27,6 +27,10 @@ export default function NineSuns({ mode, setMode }) {
   const worldRef = useRef(null)
   const charRef = useRef(null)
   useDialog(worldRef, mode === 'world')
+  // Поки гравець читає про світ, тихо підвантажуємо арену, щоб вона відкрилась миттєво
+  useEffect(() => {
+    if (mode === 'world') loadArena()
+  }, [mode])
   useDialog(charRef, !!char)
 
   const close = () => {
@@ -137,7 +141,11 @@ export default function NineSuns({ mode, setMode }) {
       </AnimatePresence>
 
       <AnimatePresence>
-        {mode === 'arena' && <Arena key="arena" l={l} onBack={() => setMode('world')} onClose={close} />}
+        {mode === 'arena' && (
+          <Suspense key="arena" fallback={null}>
+            <Arena l={l} onBack={() => setMode('world')} onClose={close} />
+          </Suspense>
+        )}
       </AnimatePresence>
 
       <AnimatePresence>
