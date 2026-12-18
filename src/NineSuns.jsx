@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { characters, nsUi, story } from './nineSunsData'
 import { useDialog } from './useDialog'
 import { imageMap } from './assetMap'
+import NineSunsMap from './NineSunsMap'
 import './world.css'
 
 // Карта світу: src/assets/worlds/nine-suns-map.*  ·  портрети: src/assets/characters/<id>.*
@@ -82,7 +83,7 @@ export default function NineSuns({ mode, setMode }) {
 
                 {mapSrc && (
                   <div className={`w-map${zoom ? ' zoom' : ''}`} onClick={() => setZoom((z) => !z)} title={t.mapHint}>
-                    <img src={mapSrc} alt={t.title} />
+                    <NineSunsMap alt={t.title} />
                   </div>
                 )}
 

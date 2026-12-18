@@ -24,9 +24,9 @@
   border: 1px solid #d9a44166; border-radius: 10px; background: #0b1a2a;
   scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent;
 }
-.w-map img { display: block; width: 100%; transition: width .4s ease; }
+.w-map > img { display: block; width: 100%; transition: width .4s ease; }
 .w-map.zoom { cursor: zoom-out; }
-.w-map.zoom img { width: 230%; }
+.w-map.zoom > img { width: 230%; }
 
 /* Story */
 .w-story { max-width: 68ch; margin: 0 auto 48px; }
@@ -76,5 +76,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .w-map img, .w-avatar { transition: none; }
+  .w-map > img, .w-avatar { transition: none; }
 }

@@ -4,6 +4,8 @@
 // tags — властивості (light, heavy, finesse, reach, thrown, loading, ammo), mastery — майстерність, range — дистанція, bonus — магічний бонус.
 // desc / flavor — опис, props — список [назва, текст], story — історія, series — серія (grondar).
 // image: ім’я файла з src/assets/weapons без розширення.
+// Вкладка «Унікальні»: id зброї додається до UNIQUE_IDS у weaponsUnique.js (там же нові предмети клану Тан і рукавичка).
+import { extraWeapons, UNIQUE_IDS } from './weaponsUnique'
 
 export const wpui = {
   uk: {
@@ -28,10 +30,10 @@ const TG = {
 }
 const CT = { simple: ['Просте', 'Простое'], martial: ['Воїнське', 'Воинское'], special: ['Особливе', 'Особое'] }
 const DT = { s: ['рублена', 'рубящий'], p: ['колюча', 'колющий'], b: ['дробильна', 'дробящий'] }
-const SN = { grondar: ['Спадщина Ґрондара', 'Наследие Грондара'] }
+const SN = { grondar: ['Спадщина Ґрондара', 'Наследие Грондара'], tang: ['Прихована зброя клану Тан', 'Скрытое оружие клана Тан'] }
 const FL = {
   all: ['Усі', 'Все'], common: ['Звичайні', 'Обычные'], uncommon: ['Незвичайні', 'Необычные'], rare: ['Рідкісні', 'Редкие'], epic: ['Епічні', 'Эпические'],
-  legendary: ['Легендарні', 'Легендарные'], mythic: ['Міфічні', 'Мифические'], grondar: ['Ґрондар', 'Грондар'],
+  legendary: ['Легендарні', 'Легендарные'], mythic: ['Міфічні', 'Мифические'], unique: ['Унікальні', 'Уникальные'], grondar: ['Ґрондар', 'Грондар'],
 }
 // майстерність: [[назва UA, назва RU], [опис UA, опис RU]]
 const M = {
@@ -49,7 +51,7 @@ export const wx = {
   ru: { ...P(L).ru, grips: P(G).ru, tags: P(TG).ru, cats: P(CT).ru, dt: P(DT).ru, seriesName: P(SN).ru, f: P(FL).ru, mastery: Object.fromEntries(Object.entries(M).map(([k, v]) => [k, [v[0][1], v[1][1]]])) },
 }
 
-export const weapons = [
+const baseWeapons = [
   {
     id: 'grondar-blade',
     symbol: '⚔️',
@@ -3923,3 +3925,5 @@ export const weapons = [
     },
   },
 ]
+
+export const weapons = [...baseWeapons, ...extraWeapons].map((w) => (UNIQUE_IDS.has(w.id) ? { ...w, unique: true } : w))

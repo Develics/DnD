@@ -58,6 +58,7 @@ const CHIP = {
   rare: '#4a90ff',
   uncommon: '#4fbf6a',
   common: '#aeb4bc',
+  unique: '#2fd6c3',
   grondar: '#ff8a3d',
 }
 const SX = {
@@ -104,7 +105,7 @@ function Items({ items, imgs, id, title, filters }) {
   const l = useLang()
   const [sel, setSel] = useState(null)
   const [f, setF] = useState('all')
-  const match = (it, k) => (k === 'all' ? true : k === 'grondar' ? it.series === 'grondar' : it.rarity === k)
+  const match = (it, k) => (k === 'all' ? true : k === 'grondar' ? it.series === 'grondar' : k === 'unique' ? !!it.unique : it.rarity === k)
   const cols = useCols()
   const [open, setOpen] = useState(false)
   const [best, setBest] = useState(true)
@@ -139,7 +140,7 @@ function Items({ items, imgs, id, title, filters }) {
             {filters &&
               keys.map((k) => (
                 <Fragment key={k}>
-                  {k === 'grondar' && <span className="s-sep" aria-hidden="true" />}
+                  {k === 'unique' && <span className="s-sep" aria-hidden="true" />}
                   <button
                     className={`s-chip${f === k ? ' on' : ''}`}
                     style={{ '--c': CHIP[k] }}
@@ -290,7 +291,7 @@ export function Weapons() {
       imgs={weaponImgs}
       id="weapons"
       title={wpui[l].title}
-      filters={['mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common', 'grondar']}
+      filters={['mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common', 'unique', 'grondar']}
     />
   )
 }

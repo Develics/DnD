@@ -1,0 +1,88 @@
+/* Анімована карта «Дев’ять Великих Сонць» */
+.nsm { position: relative; width: 100%; transition: width .4s ease; line-height: 0; }
+.w-map.zoom .nsm { width: 230%; }
+.nsm-base { display: block; width: 100%; height: auto; user-select: none; }
+.nsm-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+.nsm-fx * { transform-box: fill-box; }
+.nsm-blend-screen { mix-blend-mode: screen; }
+.nsm.paused .nsm-fx * { animation-play-state: paused !important; }
+
+/* Хвилі біжать, повторюючись без шва */
+.nsm-wavefield.w1 > rect { animation: nsm-w1 38s linear infinite; }
+.nsm-wavefield.w2 > rect { animation: nsm-w2 56s linear infinite; }
+@keyframes nsm-w1 { to { transform: translate(260px, 0); } }
+@keyframes nsm-w2 { to { transform: translate(-340px, 40px); } }
+
+.nsm-spark { opacity: 0; transform-origin: center; animation: nsm-spark var(--d) ease-in-out var(--o) infinite; }
+@keyframes nsm-spark { 0%, 100% { opacity: 0; transform: scaleX(.4); } 50% { opacity: .85; transform: scaleX(1); } }
+
+.nsm-fog { animation: nsm-fog 70s ease-in-out infinite alternate; }
+.nsm-fog.f2 { animation-duration: 90s; animation-direction: alternate-reverse; }
+.nsm-fog.f3 { animation-duration: 80s; }
+.nsm-fog.f4 { animation-duration: 100s; animation-direction: alternate-reverse; }
+@keyframes nsm-fog { from { transform: translateX(-90px); opacity: .5; } to { transform: translateX(110px); opacity: 1; } }
+
+/* Кільця від змія */
+.nsm-ring { transform-origin: center; opacity: 0; animation: nsm-ring 4.8s ease-out var(--o) infinite; }
+@keyframes nsm-ring { 0% { transform: scale(.45); opacity: 0; } 15% { opacity: .5; } 100% { transform: scale(1.25); opacity: 0; } }
+
+/* Кораблі: дрейф + гойдання */
+.nsm-ship { animation: nsm-drift calc(var(--per) * 2.2) ease-in-out var(--o) infinite alternate; }
+.nsm-bob { transform-origin: 50% 90%; animation: nsm-bob var(--per) ease-in-out var(--o) infinite; }
+.nsm-wake { transform-origin: center; animation: nsm-wake calc(var(--per) * .6) ease-in-out var(--o) infinite alternate; opacity: .4; }
+@keyframes nsm-drift { from { transform: translate(0, 0); } to { transform: translate(var(--dx), var(--dy)); } }
+@keyframes nsm-bob { 0%, 100% { transform: rotate(-1.4deg) translateY(0); } 50% { transform: rotate(1.4deg) translateY(-2.2px); } }
+@keyframes nsm-wake { from { transform: scaleX(.85); opacity: .25; } to { transform: scaleX(1.15); opacity: .55; } }
+
+/* Змій: хитається біля лінії води */
+.nsm-serp { transform-origin: 50% 98%; }
+.nsm-serp.sh { animation: nsm-sh 7s ease-in-out infinite; }
+.nsm-serp.sa { transform-origin: 50% 100%; animation: nsm-sa 8.5s ease-in-out -2s infinite; }
+.nsm-serp.st { animation: nsm-st 6s ease-in-out -1s infinite; }
+@keyframes nsm-sh { 0%, 100% { transform: rotate(-1.8deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-3px); } }
+@keyframes nsm-sa { 0%, 100% { transform: scaleY(1) rotate(-.5deg); } 50% { transform: scaleY(1.035) rotate(.6deg) translateY(-2px); } }
+@keyframes nsm-st { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.6deg); } }
+
+/* Вулкани */
+.nsm-smoke { transform-origin: center; opacity: 0; animation: nsm-smoke 9.6s ease-out var(--o) infinite; }
+@keyframes nsm-smoke {
+  0% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  18% { opacity: .55; }
+  100% { transform: translate(var(--dx), -110px) scale(2.4); opacity: 0; }
+}
+.nsm-lava { transform-origin: center; animation: nsm-lava 2.6s ease-in-out var(--o) infinite; }
+@keyframes nsm-lava { 0%, 100% { opacity: .45; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.1); } }
+.nsm-ember { opacity: 0; animation: nsm-ember var(--d) ease-out var(--o) infinite; }
+@keyframes nsm-ember {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--h)); opacity: 0; }
+}
+
+/* Сонця та компас */
+.nsm-glow { transform-origin: center; animation: nsm-glow 5.2s ease-in-out var(--o) infinite; }
+@keyframes nsm-glow { 0%, 100% { opacity: .35; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
+.nsm-spin { animation: nsm-spin 40s linear var(--o) infinite; transform-box: view-box !important; }
+@keyframes nsm-spin { to { transform: rotate(360deg); } }
+.nsm-twinkle { transform-origin: center; opacity: 0; animation: nsm-twinkle 3.6s ease-in-out var(--o) infinite; }
+@keyframes nsm-twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: .95; transform: scale(1) rotate(45deg); } }
+
+/* Птахи летять через всю карту */
+.nsm-bird { transform-box: view-box !important; animation: nsm-fly var(--d) linear var(--o) infinite; }
+@keyframes nsm-fly {
+  0% { transform: translate(-80px, var(--y)); opacity: 0; }
+  4% { opacity: .9; }
+  50% { transform: translate(1400px, calc(var(--y) + var(--up))); }
+  96% { opacity: .9; }
+  100% { transform: translate(2830px, var(--y)); opacity: 0; }
+}
+.nsm-wing { transform-origin: center; animation: nsm-flap .7s ease-in-out infinite alternate; }
+@keyframes nsm-flap { from { transform: scaleY(1); } to { transform: scaleY(.35); } }
+
+/* Без руху — карта виглядає як оригінальна ілюстрація */
+@media (prefers-reduced-motion: reduce) {
+  .nsm-fx * { animation: none !important; }
+  .nsm-fx .nsm-spark, .nsm-fx .nsm-ring, .nsm-fx .nsm-smoke, .nsm-fx .nsm-ember,
+  .nsm-fx .nsm-twinkle, .nsm-fx .nsm-glow, .nsm-fx .nsm-lava, .nsm-fx .nsm-spin, .nsm-fx .nsm-wake, .nsm-fx .nsm-bird, .nsm-fx .nsm-wavefield, .nsm-fx .nsm-fog { display: none; }
+  .nsm { transition: none; }
+}
