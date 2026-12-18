@@ -7,12 +7,18 @@ import { weapons, wpui, wx } from './weaponsData'
 import { worlds, wui } from './worldsData'
 import { ui } from './godsData'
 import NineSuns from './NineSuns'
+import SphereWeave from './SphereWeave'
+import GmLauncher from './GmLauncher'
 import { useDialog } from './useDialog'
 import { imageMap } from './assetMap'
 import './showcase.css'
 
 // Картинки: src/assets/artifacts/*, weapons/* і worlds/*. Регістр і розширення не важливі.
-const norm = (s) => s.toLowerCase().replace(/[\s_]+/g, ' ').trim()
+const norm = (s) =>
+  s
+    .toLowerCase()
+    .replace(/[\s_]+/g, ' ')
+    .trim()
 const load = (files) => imageMap(files, norm)
 const artImgs = load(import.meta.glob('./assets/artifacts/*', { eager: true, query: '?url', import: 'default' }))
 const weaponImgs = load(import.meta.glob('./assets/weapons/*', { eager: true, query: '?url', import: 'default' }))
@@ -44,7 +50,16 @@ const useCols = () => {
 
 // Рідкість від найвищої до найнижчої
 const RANK = { mythic: 6, legendary: 5, epic: 4, rare: 3, uncommon: 2, common: 1 }
-const CHIP = { all: '#d9a441', mythic: '#ff5fa8', legendary: '#f2b630', epic: '#a65cf0', rare: '#4a90ff', uncommon: '#4fbf6a', common: '#aeb4bc', grondar: '#ff8a3d' }
+const CHIP = {
+  all: '#d9a441',
+  mythic: '#ff5fa8',
+  legendary: '#f2b630',
+  epic: '#a65cf0',
+  rare: '#4a90ff',
+  uncommon: '#4fbf6a',
+  common: '#aeb4bc',
+  grondar: '#ff8a3d',
+}
 const SX = {
   uk: { more: 'Показати все', less: 'Згорнути', best: 'Рідкість: від вищої', worst: 'Рідкість: від нижчої' },
   ru: { more: 'Показать всё', less: 'Свернуть', best: 'Редкость: от высшей', worst: 'Редкость: от низшей' },
@@ -71,7 +86,9 @@ function WeaponStats({ it, l }) {
   return (
     <ul className="s-stats">
       {rows.map(([k, v]) => (
-        <li key={k}><b>{k}</b> {v}</li>
+        <li key={k}>
+          <b>{k}</b> {v}
+        </li>
       ))}
       {m && (
         <li>
@@ -123,7 +140,12 @@ function Items({ items, imgs, id, title, filters }) {
               keys.map((k) => (
                 <Fragment key={k}>
                   {k === 'grondar' && <span className="s-sep" aria-hidden="true" />}
-                  <button className={`s-chip${f === k ? ' on' : ''}`} style={{ '--c': CHIP[k] }} aria-pressed={f === k} onClick={() => setF(k)}>
+                  <button
+                    className={`s-chip${f === k ? ' on' : ''}`}
+                    style={{ '--c': CHIP[k] }}
+                    aria-pressed={f === k}
+                    onClick={() => setF(k)}
+                  >
                     <i className="gem" aria-hidden="true" />
                     <span>{wx[l].f[k]}</span>
                     <small>{items.filter((it) => match(it, k)).length}</small>
@@ -132,41 +154,55 @@ function Items({ items, imgs, id, title, filters }) {
               ))}
             {filters && hasRarity && <span className="s-sep" aria-hidden="true" />}
             {hasRarity && (
-              <button className={`s-sort${best ? '' : ' asc'}`} onClick={() => setBest((v) => !v)} aria-label={best ? SX[l].best : SX[l].worst}>
+              <button
+                className={`s-sort${best ? '' : ' asc'}`}
+                onClick={() => setBest((v) => !v)}
+                aria-label={best ? SX[l].best : SX[l].worst}
+              >
                 <span className="ramp" aria-hidden="true" />
                 <span>{best ? SX[l].best : SX[l].worst}</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5v14M6 13l6 6 6-6" />
+                </svg>
               </button>
             )}
           </div>
         </div>
       )}
       <div className={`s-wrap${canFold && !open ? ' fold' : ''}`}>
-      <motion.div className="s-grid s-items" {...reveal}>
-        {visible.map((it, i) => {
-          const src = imgs[norm(it.image || '')]
-          return (
-            <motion.button
-              key={it.id}
-              className={`s-card s-item${rar(it)}`}
-              onClick={() => setSel(it)}
-              {...(i >= limit ? { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, delay: ((i - limit) % 8) * 0.04 } } : {})}
-            >
-              <span className="g-sym">{it.symbol}</span>
-              {src && <img src={src} alt="" loading="lazy" decoding="async" />}
-              <span className="g-name">
-                <strong>{it[l].name}</strong>
-                {dmgLine(it, l) && <span>{dmgLine(it, l)}</span>}
-              </span>
-            </motion.button>
-          )
-        })}
-      </motion.div>
+        <motion.div className="s-grid s-items" {...reveal}>
+          {visible.map((it, i) => {
+            const src = imgs[norm(it.image || '')]
+            return (
+              <motion.button
+                key={it.id}
+                className={`s-card s-item${rar(it)}`}
+                onClick={() => setSel(it)}
+                {...(i >= limit
+                  ? {
+                      initial: { opacity: 0, y: 14 },
+                      animate: { opacity: 1, y: 0 },
+                      transition: { duration: 0.35, delay: ((i - limit) % 8) * 0.04 },
+                    }
+                  : {})}
+              >
+                <span className="g-sym">{it.symbol}</span>
+                {src && <img src={src} alt="" loading="lazy" decoding="async" />}
+                <span className="g-name">
+                  <strong>{it[l].name}</strong>
+                  {dmgLine(it, l) && <span>{dmgLine(it, l)}</span>}
+                </span>
+              </motion.button>
+            )
+          })}
+        </motion.div>
       </div>
       {canFold && (
         <button className="s-more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
           <span>{open ? SX[l].less : `${SX[l].more} (${shown.length})`}</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </button>
       )}
 
@@ -193,7 +229,9 @@ function Items({ items, imgs, id, title, filters }) {
                 transition={{ duration: 0.35, ease: 'easeOut' }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <button className="g-close" onClick={() => setSel(null)} aria-label={ui[l].close}>✕</button>
+                <button className="g-close" onClick={() => setSel(null)} aria-label={ui[l].close}>
+                  ✕
+                </button>
                 <div className="g-body">
                   <figure className="g-portrait">
                     <span className="g-sym">{sel.symbol}</span>
@@ -204,7 +242,11 @@ function Items({ items, imgs, id, title, filters }) {
                       <div>
                         <h3>{sel[l].name}</h3>
                         {sel[l].type && <p className="g-role">{sel[l].type}</p>}
-                        {sel.series && <p className="s-series">{wx[l].series}: {wx[l].seriesName[sel.series]}</p>}
+                        {sel.series && (
+                          <p className="s-series">
+                            {wx[l].series}: {wx[l].seriesName[sel.series]}
+                          </p>
+                        )}
                         {dmgLine(sel, l) && <p className="s-dmg">{dmgLine(sel, l)}</p>}
                       </div>
                     </div>
@@ -255,13 +297,16 @@ export function Weapons() {
 
 export function Worlds() {
   const l = useLang()
-  const [mode, setMode] = useState(null)
+  const [mode, setMode] = useState(null) // Дев’ять сонць: null | 'world'
+  const [smode, setSmode] = useState(null) // Велике сплетіння сфер
+  const setters = { 'nine-suns': setMode, 'sphere-weave': setSmode }
   return (
     <section className="about showcase" id="worlds">
       <h2>{wui[l].title}</h2>
       <motion.div className="s-grid s-worlds" {...reveal}>
         {worlds.map((w) => {
           const src = worldImgs[norm(w.image || '')]
+          const setM = setters[w.id]
           const inner = (
             <>
               <span className="g-sym">{w.symbol}</span>
@@ -269,22 +314,25 @@ export function Worlds() {
               <span className="g-name">
                 <strong>{w[l].name}</strong>
                 {w[l].tag && <span>{w[l].tag}</span>}
-                {w.interactive && <span>{wui[l].open}</span>}
               </span>
             </>
           )
-          return w.interactive ? (
-            <button key={w.id} className="s-card s-world s-click" onClick={() => setMode('world')}>
-              {inner}
-            </button>
-          ) : (
-            <article key={w.id} className="s-card s-world">
-              {inner}
-            </article>
+          return (
+            <div key={w.id} className="s-stack">
+              {w.interactive ? (
+                <button className="s-card s-world s-click" onClick={() => setM('world')}>
+                  {inner}
+                </button>
+              ) : (
+                <article className="s-card s-world">{inner}</article>
+              )}
+            </div>
           )
         })}
       </motion.div>
+      <GmLauncher l={l} />
       <NineSuns mode={mode} setMode={setMode} />
+      <SphereWeave mode={smode} setMode={setSmode} />
     </section>
   )
 }

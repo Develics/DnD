@@ -1,0 +1,61 @@
+/* Вікно світу «Велике сплетіння сфер»: галерея, що гортається. Решта (вікно, сюжет, кнопка арени) — зі стилів world.css */
+
+.sg { margin: 0 0 44px; }
+.sg-stage {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 72vh; overflow: hidden;
+  border: 1px solid #d9a44166; border-radius: 12px; background: #05030a;
+  box-shadow: 0 14px 40px #000a;
+}
+/* розмитий фон з тієї ж картинки заповнює поля, коли пропорції картинки інші */
+.sg-bg {
+  position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; pointer-events: none;
+  filter: blur(28px) brightness(.42) saturate(1.25);
+}
+.sg-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  cursor: grab; user-select: none; -webkit-user-drag: none; touch-action: pan-y;
+}
+.sg-img:active { cursor: grabbing; }
+
+.sg-nav {
+  position: absolute; top: 50%; z-index: 2; translate: 0 -50%;
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0 0 4px; cursor: pointer;
+  font: 400 2.2rem/1 'Forum', serif; color: var(--gold);
+  background: #120b1fcc; border: 1px solid var(--gold-deep); border-radius: 50%;
+  backdrop-filter: blur(4px);
+  transition: background .25s, color .25s, border-color .25s, scale .25s;
+}
+.sg-nav.prev { left: 14px; }
+.sg-nav.next { right: 14px; }
+.sg-nav:hover { background: var(--gold); color: var(--night); border-color: var(--gold); scale: 1.08; }
+
+.sg-bar { display: flex; align-items: baseline; justify-content: center; gap: 16px; min-height: 1.9rem; margin-top: 12px; }
+.sg-count { font: 400 1.1rem 'Forum', serif; letter-spacing: .08em; color: var(--muted); }
+.sg-cap { font-style: italic; font-size: 1.25rem; color: var(--parchment); }
+
+.sg-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 4px; }
+.sg-dots button {
+  position: relative; width: 22px; height: 22px; padding: 0; cursor: pointer; background: none; border: 0;
+}
+.sg-dots button::before {
+  content: ''; position: absolute; inset: 7px; border-radius: 50%;
+  background: #d9a44155; transition: background .25s, scale .25s;
+}
+.sg-dots button:hover::before { background: #d9a441aa; }
+.sg-dots button.on::before { background: var(--gold); scale: 1.35; box-shadow: 0 0 10px #d9a441aa; }
+
+.sg-empty {
+  display: grid; justify-items: center; gap: 6px; padding: 46px 20px; text-align: center;
+  color: var(--muted); font-style: italic; border: 1px dashed #d9a44166; border-radius: 12px;
+}
+.sg-empty span { font-size: 3rem; }
+
+@media (max-width: 640px) {
+  .sg-stage { aspect-ratio: 4 / 3; }
+  .sg-nav { width: 40px; height: 40px; font-size: 1.8rem; }
+  .sg-nav.prev { left: 8px; }
+  .sg-nav.next { right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-nav { transition: none; }
+}

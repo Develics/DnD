@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
@@ -7,17 +7,13 @@ import { useDialog } from './useDialog'
 import { imageMap } from './assetMap'
 import './world.css'
 
-// Арена (бестіарій, музика) вантажиться окремо — лише коли її відкривають
-const loadArena = () => import('./Arena')
-const Arena = lazy(loadArena)
-
 // Карта світу: src/assets/worlds/nine-suns-map.*  ·  портрети: src/assets/characters/<id>.*
 const load = (files) => imageMap(files)
 const worldImgs = load(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' }))
 const charImgs = load(import.meta.glob('./assets/characters/*', { eager: true, query: '?url', import: 'default' }))
 const mapSrc = worldImgs['nine-suns-map']
 
-// mode: null | 'world' | 'arena'
+// mode: null | 'world'
 export default function NineSuns({ mode, setMode }) {
   const { i18n } = useTranslation()
   const l = i18n.language === 'ru' ? 'ru' : 'uk'
@@ -27,10 +23,6 @@ export default function NineSuns({ mode, setMode }) {
   const worldRef = useRef(null)
   const charRef = useRef(null)
   useDialog(worldRef, mode === 'world')
-  // Поки гравець читає про світ, тихо підвантажуємо арену, щоб вона відкрилась миттєво
-  useEffect(() => {
-    if (mode === 'world') loadArena()
-  }, [mode])
   useDialog(charRef, !!char)
 
   const close = () => {
@@ -122,29 +114,7 @@ export default function NineSuns({ mode, setMode }) {
                 </div>
               </div>
             </motion.div>
-
-            <button
-              className="w-play"
-              aria-label={t.play}
-              onClick={(e) => {
-                e.stopPropagation()
-                setChar(null)
-                setZoom(false)
-                setMode('arena')
-              }}
-            >
-              <span>▶</span>
-              <small>{t.play}</small>
-            </button>
           </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {mode === 'arena' && (
-          <Suspense key="arena" fallback={null}>
-            <Arena l={l} onBack={() => setMode('world')} onClose={close} />
-          </Suspense>
         )}
       </AnimatePresence>
 

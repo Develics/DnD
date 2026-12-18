@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { motion } from 'framer-motion'
 import { characters, nsUi } from './nineSunsData'
+import { fighters, sphereArenaUi } from './sphereData'
 import { ALIAS, MONSTERS, QUICK, TYPES, TYPE_COLOR, TYPE_NAME, monUi, suUrl } from './monstersData'
 import { createMusic } from './music'
 import { useDialog } from './useDialog'
@@ -20,6 +21,18 @@ const charImgs = load(import.meta.glob('./assets/characters/*', { eager: true, q
 const monsterImgs = load(import.meta.glob('./assets/monsters/*', { eager: true, query: '?url', import: 'default' }))
 const musicFiles = load(import.meta.glob('./assets/music/*', { eager: true, query: '?url', import: 'default' }))
 const arenaImg = worldImgs['arena-forest']
+
+// Дві арени: «Дев’ять сонць» (герої «Дев’яти сонць» + монстри) і «Велике сплетіння сфер» (свої учасники + ті самі монстри).
+// Кожна зберігає свої токени в браузері окремо.
+const ARENAS = {
+  'nine-suns': { store: 'dnd-arena-v1', roster: characters, map: arenaImg, ui: null },
+  sphere: {
+    store: 'dnd-arena-sphere-v1',
+    roster: fighters,
+    map: worldImgs['sphere-arena'] || worldImgs['sphere-weave'],
+    ui: sphereArenaUi,
+  },
+}
 
 // Для пошуку й для зіставлення назв файлів: малі літери, укр./рос. літери зведені докупи, без розділових знаків
 const norm = (s) =>
@@ -64,10 +77,9 @@ const TRACKS = [
 const clamp = (v) => Math.min(1, Math.max(0, v))
 
 // Стан арени (токени й завантажені монстри) зберігається в браузері
-const STORE = 'dnd-arena-v1'
-const readStore = () => {
+const readStore = (key) => {
   try {
-    const d = JSON.parse(localStorage.getItem(STORE))
+    const d = JSON.parse(localStorage.getItem(key))
     // токени старих монстрів («dragon», «slime») переходять на нових
     const fix = (tk) => (tk.kind === 'mon' && ALIAS[tk.ref] ? { ...tk, ref: ALIAS[tk.ref] } : tk)
     return {
@@ -502,11 +514,16 @@ const Bestiary = memo(function Bestiary({ l, t, items, byId, recent, net, onNet,
   )
 })
 
-export default function Arena({ l, onBack, onClose }) {
-  const t = useMemo(() => ({ ...nsUi[l], ...monUi[l] }), [l])
-  const [st, setSt] = useState(readStore)
+export default function Arena({ l, onBack, onClose, world = 'nine-suns' }) {
+  const cfg = ARENAS[world] || ARENAS['nine-suns']
+  const t = useMemo(() => ({ ...nsUi[l], ...monUi[l], ...cfg.ui?.[l] }), [l, cfg])
+  // токени учасників, яких уже немає в списку цієї арени, не показуємо
+  const [st, setSt] = useState(() => {
+    const s = readStore(cfg.store)
+    return { ...s, tokens: s.tokens.filter((tk) => tk.kind !== 'char' || cfg.roster.some((c) => c.id === tk.ref)) }
+  })
   const [sel, setSel] = useState(null)
-  const [tab, setTab] = useState('chars')
+  const [tab, setTab] = useState(cfg.roster.length ? 'chars' : 'mon')
   const boardRef = useRef(null)
   const fileRef = useRef(null)
   const dialogRef = useRef(null)
@@ -527,13 +544,13 @@ export default function Arena({ l, onBack, onClose }) {
   useEffect(() => {
     const id = setTimeout(() => {
       try {
-        localStorage.setItem(STORE, JSON.stringify(st))
+        localStorage.setItem(cfg.store, JSON.stringify(st))
       } catch {
         // storage may be full or unavailable
       }
     }, 400)
     return () => clearTimeout(id)
-  }, [st])
+  }, [st, cfg.store])
 
   useEffect(() => {
     if (!sel) return
@@ -549,7 +566,7 @@ export default function Arena({ l, onBack, onClose }) {
 
   const infoOf = (tk) => {
     if (tk.kind === 'char') {
-      const c = characters.find((x) => x.id === tk.ref)
+      const c = cfg.roster.find((x) => x.id === tk.ref)
       return c ? { name: c[l].name, src: charImgs[c.image], emoji: c.symbol } : null
     }
     const m = byId.get(ALIAS[tk.ref] || tk.ref)
@@ -695,7 +712,7 @@ export default function Arena({ l, onBack, onClose }) {
               onDragOver={(e) => e.preventDefault()}
               onDrop={onDrop}
             >
-              {arenaImg && <img src={arenaImg} alt={t.arenaSub} draggable={false} />}
+              {cfg.map && <img src={cfg.map} alt={t.arenaSub} draggable={false} />}
               {st.tokens.map((tk) => {
                 const info = infoOf(tk)
                 return info ? (
@@ -724,6 +741,12 @@ export default function Arena({ l, onBack, onClose }) {
                   onClick={() => setTab('chars')}
                 >
                   {t.characters}
+                  {cfg.roster.length > 0 && (
+                    <>
+                      {' '}
+                      <em>{cfg.roster.length}</em>
+                    </>
+                  )}
                 </button>
                 <button
                   role="tab"
@@ -736,9 +759,9 @@ export default function Arena({ l, onBack, onClose }) {
               </div>
 
               <div className="bs-panel" hidden={tab !== 'chars'} role="tabpanel">
-                <p className="ar-hint">{t.trayHint}</p>
+                {cfg.roster.length ? <p className="ar-hint">{t.trayHint}</p> : <p className="ar-empty">{t.emptyRoster}</p>}
                 <div className="ar-chips">
-                  {characters.map((c) => (
+                  {cfg.roster.map((c) => (
                     <div key={c.id} className="ar-chipwrap">
                       <button
                         className={`ar-chip${placed(c.id) ? ' on' : ''}`}

@@ -3,7 +3,8 @@
 .about.showcase h2 { margin-bottom: 40px; }
 .s-grid { display: grid; gap: 28px; }
 .s-items { grid-template-columns: repeat(4, 1fr); } /* 4 у ряд */
-.s-worlds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.s-worlds { grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 1000px) { .s-worlds { grid-template-columns: repeat(2, 1fr); } }
 
 .s-card {
   position: relative; overflow: hidden;
@@ -112,3 +113,30 @@
   .s-filters { justify-content: center; }
   .s-chip, .s-sort { flex: none; }
 }
+
+/* Світи: картка світу, а під усіма картками — одна кнопка «Майстер гри». Під кнопкою нічого немає. */
+.s-stack { position: relative; }
+.s-stack > .s-world { display: block; width: 100%; }
+
+.gm-launch-wrap { display: flex; justify-content: center; margin: 44px 0 4px; }
+.gm-launch {
+  position: relative; display: inline-flex; align-items: center; gap: 16px; padding: 14px 34px 14px 22px; overflow: hidden; cursor: pointer;
+  font: 400 1.5rem 'Forum', serif; letter-spacing: .06em; color: var(--parchment);
+  background: linear-gradient(135deg, #2a1650, #120b1f 55%, #3a1a2a); border: 1px solid var(--gold); border-radius: 14px;
+  box-shadow: 0 10px 30px #000a, inset 0 0 0 4px #050408, inset 0 0 0 5px #d9a44166, 0 0 26px #d9a44133;
+  transition: transform .3s var(--ease, ease), box-shadow .3s, color .3s;
+}
+.gm-launch::before {
+  content: ''; position: absolute; inset: -60% -30%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 70%, #ffd45a55 80%, transparent 90%); animation: gm-launch-spin 6s linear infinite;
+}
+.gm-launch::after { content: ''; position: absolute; inset: 3px; border-radius: 11px; background: linear-gradient(135deg, #1d1038, #0d0818 55%, #271220); }
+.gm-launch > * { position: relative; z-index: 1; }
+.gm-launch-ico { display: grid; place-items: center; width: 44px; height: 44px; font-size: 1.5rem; color: #1a0f08; background: radial-gradient(circle at 35% 30%, #fff1b0, #e6a02e 70%); border-radius: 50%; box-shadow: 0 0 18px #ffb83aaa; transition: transform .5s; }
+.gm-launch-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.gm-launch-txt small { font: italic 400 .95rem 'Cormorant Garamond', serif; letter-spacing: 0; color: var(--muted); }
+.gm-launch:hover, .gm-launch:focus-visible { transform: translateY(-3px); color: var(--gold); box-shadow: 0 16px 40px #000c, inset 0 0 0 4px #050408, inset 0 0 0 5px #d9a441aa, 0 0 44px #d9a44177; }
+.gm-launch:hover .gm-launch-ico { transform: rotate(180deg) scale(1.08); }
+@keyframes gm-launch-spin { to { transform: rotate(360deg); } }
+@media (max-width: 520px) { .gm-launch { font-size: 1.25rem; padding-right: 22px; } }
+@media (prefers-reduced-motion: reduce) { .gm-launch::before { animation: none; } .gm-launch, .gm-launch-ico { transition: none; } }
