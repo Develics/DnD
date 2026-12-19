@@ -6,6 +6,7 @@ import { gods as defaultGods, ui } from './godsData'
 import { perks, pick, pui } from './perks'
 import { useDialog } from './useDialog'
 import { imageMap, videoMap } from './assetMap'
+import GodIntro from './GodFx'
 import './gods.css'
 
 // Картинки лежать у src/assets/gods. Регістр, пробіли, підкреслення й розширення (.jpg/.png) не важливі.
@@ -323,6 +324,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
                   )}
                 </AnimatePresence>
               </motion.div>
+              <GodIntro key={sel.id} id={sel.id} />
             </motion.div>
           )}
         </AnimatePresence>,

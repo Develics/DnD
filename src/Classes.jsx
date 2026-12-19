@@ -6,6 +6,7 @@ import { imageMap } from './assetMap'
 import { useDialog } from './useDialog'
 import { REALMS, STAGES, TRIALS, TRIAL_RULES, UI } from './cultivatorData'
 import { CLASSES } from './classRegistry'
+import { Ambient, ClassIntro } from './ClassFx'
 import './classes.css'
 
 // Картинки класів: src/assets/classes/<id>.* (cultivator, puppeteer, gamer)
@@ -27,8 +28,15 @@ function Rich({ text }) {
 }
 
 function Overview({ l, cfg }) {
+  const pic = imgs[cfg.meta.image]
   return (
     <div className="cl-pane">
+      {pic && (
+        <figure className="cl-pic cl-portrait s-rar rar-legendary" data-fx={cfg.fx} style={{ '--focus': cfg.focus }}>
+          <img src={pic} alt={cfg.meta[l].name} style={{ objectPosition: cfg.focus }} />
+          <Ambient kind={cfg.fx} />
+        </figure>
+      )}
       {cfg.intro[l].map((t, i) => (
         <p key={i}>{t}</p>
       ))}
@@ -331,7 +339,8 @@ export default function Classes() {
         {CLASSES.map((c) => (
           <button
             key={c.meta.id}
-            className="s-card s-item s-rar rar-legendary cl-card"
+            className="s-card s-item s-rar rar-legendary cl-card cl-pic"
+            data-fx={c.fx}
             onClick={() => {
               setTab('overview')
               setOpenId(c.meta.id)
@@ -340,6 +349,7 @@ export default function Classes() {
           >
             <span className="g-sym">{c.meta.symbol}</span>
             {imgs[c.meta.image] && <img src={imgs[c.meta.image]} alt={c.meta[l].name} loading="lazy" style={{ objectPosition: c.focus }} />}
+            <Ambient kind={c.fx} />
             <span className="g-name">
               <strong>{c.meta[l].name}</strong>
               <span>{c.meta[l].sub}</span>
@@ -387,6 +397,7 @@ export default function Classes() {
                   <Pane key={`${cfg.meta.id}-${tabDef[0]}`} l={l} cfg={cfg} />
                 </div>
               </motion.div>
+              <ClassIntro kind={cfg.fx} />
             </motion.div>
           )}
         </AnimatePresence>,

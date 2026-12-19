@@ -32,6 +32,7 @@ export const CLASSES = [
     },
     tabs: [OVERVIEW, TABLE, FEATS, ['ranks', 'ranks', T(cult.UI.uk.tabs.ranks, cult.UI.ru.tabs.ranks)], ['trials', 'trials', T(cult.UI.uk.tabs.trials, cult.UI.ru.tabs.trials)], PATHS_TAB],
     focus: '50% 12%',
+    fx: 'qi',
   },
   {
     meta: pup.CLASS,
@@ -52,6 +53,7 @@ export const CLASSES = [
     tabs: [OVERVIEW, TABLE, FEATS, ['puppets', 'blocks', pup.TAB.label], PATHS_TAB],
     blocks: pup.TAB.blocks,
     focus: '50% 40%',
+    fx: 'strings',
   },
   {
     meta: gam.CLASS,
@@ -72,5 +74,6 @@ export const CLASSES = [
     tabs: [OVERVIEW, TABLE, FEATS, ['cards', 'blocks', gam.TAB.label], PATHS_TAB],
     blocks: gam.TAB.blocks,
     focus: '50% 14%',
+    fx: 'cards',
   },
 ]

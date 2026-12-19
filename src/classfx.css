@@ -1,0 +1,76 @@
+/* Анімації класів: інтро-сцена (canvas), частинки на картинках, портрет в огляді, аватар */
+.cl-intro { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
+
+/* Картинка з ефектом: картка в сітці й портрет */
+.cl-pic { position: relative; }
+.cl-pic img { animation: cl-breathe 10s ease-in-out infinite alternate; transform-origin: 50% 40%; }
+.cl-pic[data-fx='qi'] img { animation: cl-breathe 9s ease-in-out infinite alternate, cl-aura 5s ease-in-out infinite alternate; }
+.cl-pic[data-fx='cards'] img { animation: cl-breathe 7s ease-in-out infinite alternate, cl-aura 3.2s ease-in-out infinite alternate; }
+.cl-pic[data-fx='strings'] img { animation: cl-puppet 6s ease-in-out infinite alternate; transform-origin: 50% 0; }
+@keyframes cl-breathe { from { scale: 1; } to { scale: 1.045; } }
+@keyframes cl-aura { from { filter: brightness(1); } to { filter: brightness(1.12) saturate(1.12); } }
+@keyframes cl-puppet { from { rotate: -.7deg; scale: 1.03; } to { rotate: .7deg; scale: 1.03; } }
+
+.cl-amb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cl-amb i { position: absolute; display: block; }
+
+/* Ци: світні вогники піднімаються */
+.cl-amb-qi i {
+  left: var(--x); bottom: -6%; width: var(--s); height: var(--s); border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0%, #bfe3ff 35%, #7fb4ff00 72%);
+  animation: cl-rise var(--t) linear var(--d) infinite;
+}
+.cl-amb-qi i:nth-child(3n) { background: radial-gradient(circle, #fff8dd 0%, #ffd77a 35%, #e0a03200 72%); }
+@keyframes cl-rise {
+  0% { transform: translate(0, 0) scale(.6); opacity: 0; }
+  15% { opacity: .9; }
+  85% { opacity: .5; }
+  100% { transform: translate(var(--dx), -420px) scale(1.1); opacity: 0; }
+}
+
+/* Карти: дрібні гральні карти пурхають */
+.cl-amb-cards i {
+  left: var(--x); top: calc(8% + var(--h) * .6); display: grid; place-items: center; width: 20px; height: 28px;
+  font: 12px/1 Georgia, serif; color: #1b1b2a; background: #f4ecd6; border: 1px solid #c9a24d; border-radius: 3px; box-shadow: 0 2px 6px #0009;
+  animation: cl-flutter var(--t) ease-in-out var(--d) infinite alternate;
+}
+.cl-amb-cards i::after { content: '♠'; }
+.cl-amb-cards i:nth-child(4n + 2)::after { content: '♥'; color: #b3261e; }
+.cl-amb-cards i:nth-child(4n + 3)::after { content: '♦'; color: #b3261e; }
+.cl-amb-cards i:nth-child(4n)::after { content: '♣'; }
+@keyframes cl-flutter {
+  from { transform: translate(0, 0) rotate(var(--r)); }
+  to { transform: translate(var(--dx), -26px) rotate(calc(var(--r) * -1 - 12deg)); }
+}
+
+/* Нитки: тонкі лінії з бусинками гойдаються згори */
+.cl-amb-strings i {
+  left: var(--x); top: 0; width: 1px; height: var(--h); transform-origin: 50% 0;
+  background: linear-gradient(rgba(240, 230, 205, .65), rgba(240, 230, 205, .12));
+  animation: cl-sway var(--t) ease-in-out var(--d) infinite alternate;
+}
+.cl-amb-strings i::after { content: ''; position: absolute; bottom: -3px; left: -2px; width: 5px; height: 5px; border-radius: 50%; background: #e3b85a; }
+@keyframes cl-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+/* Аватар у шапці вікна */
+.cl-avatar { animation: cl-avatar-in .9s cubic-bezier(.2, .9, .3, 1.25) both, cl-ring 3.4s ease-out 1s infinite; }
+@keyframes cl-avatar-in { from { transform: scale(.3) rotate(-140deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cl-ring { 0% { box-shadow: 0 0 0 0 #f2b63066; } 70%, 100% { box-shadow: 0 0 0 14px #f2b63000; } }
+
+/* Портрет в огляді класу */
+.cl-portrait {
+  float: right; overflow: hidden; width: 240px; aspect-ratio: 3 / 4; margin: 0 0 14px 24px;
+  background: #170c2a; border: 1px solid var(--rar, var(--gold)); border-radius: 10px; box-shadow: 0 0 30px #d9a44133;
+  animation: cl-pic-in .9s ease-out both;
+}
+.cl-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cl-basics { clear: both; }
+@keyframes cl-pic-in { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 700px) {
+  .cl-portrait { float: none; width: min(260px, 72%); margin: 0 auto 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-pic img, .cl-avatar, .cl-portrait, .cl-amb i { animation: none; }
+  .cl-amb, .cl-intro { display: none; }
+}
