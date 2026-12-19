@@ -1,0 +1,102 @@
+/* Класи: картка в сітці й велике вікно з вкладками. Спирається на .s-card, .g-modal та змінні з index.css */
+.cl-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 320px)); justify-content: center; }
+.cl-card .g-name span { display: block; margin-top: 2px; font-style: italic; }
+.cl-more { margin-top: 22px; text-align: center; color: var(--muted); font-style: italic; }
+
+/* Вікно */
+.g-modal.cl-modal { width: min(1120px, calc(100vw - 40px)); min-width: 0; height: min(780px, 92vh); padding: 26px 28px 14px; }
+.cl-head { display: flex; align-items: center; gap: 16px; padding-right: 44px; margin-bottom: 14px; }
+.cl-head h3 { font: 400 2.3rem 'Forum', serif; color: var(--rar, var(--gold)); line-height: 1.1; }
+.cl-head .g-role { margin: 2px 0 0; }
+.cl-avatar { flex: none; width: 64px; height: 64px; object-fit: cover; object-position: 50% 12%; border-radius: 50%; border: 1px solid var(--rar, var(--gold)); }
+
+.cl-tabs { flex: none; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; border-bottom: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
+.cl-tabs button, .cl-picks button {
+  flex: none; padding: 8px 18px; font: 400 1.1rem 'Forum', serif; color: var(--parchment); cursor: pointer;
+  background: #ffffff08; border: 1px solid var(--line); border-radius: 999px; transition: background .25s, color .25s, border-color .25s;
+}
+.cl-tabs button:hover, .cl-picks button:hover { border-color: var(--gold); color: var(--gold); }
+.cl-tabs button.on, .cl-picks button.on { color: var(--night); background: var(--gold); border-color: var(--gold); }
+
+.cl-body { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; padding: 18px 14px 28px 0; scrollbar-color: var(--gold-deep) transparent; }
+.cl-pane > p { margin-bottom: 1em; font-size: 1.15rem; line-height: 1.7; }
+.cl-pane p { font-size: 1.15rem; line-height: 1.7; }
+.cl-b { color: var(--gold); }
+.cl-lv { display: inline-block; padding: 1px 12px; font: 400 .95rem 'Forum', serif; color: var(--gold); border: 1px solid var(--line-strong); border-radius: 999px; white-space: nowrap; }
+.cl-wh { margin: 12px 0 4px; font: 400 1.05rem 'Forum', serif; color: var(--gold); text-transform: uppercase; letter-spacing: .08em; }
+.cl-note { color: var(--muted); font-style: italic; font-size: 1.05rem !important; }
+.cl-mark { color: var(--gold); }
+
+/* Огляд */
+.cl-basics { display: grid; gap: 0; margin-top: 22px; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: #0f141c; }
+.cl-basics div { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 16px; padding: 9px 16px; border-bottom: 1px solid #263140; }
+.cl-basics div:last-child { border-bottom: 0; }
+.cl-basics dt { color: var(--gold); font: 400 1.1rem 'Forum', serif; }
+.cl-basics dd { font-size: 1.12rem; line-height: 1.5; }
+
+/* Таблиця рівнів */
+.cl-scroll { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: 10px; background: #0f141c; scrollbar-color: var(--gold-deep) transparent; }
+.cl-table { width: 100%; min-width: 980px; border-collapse: collapse; font-size: 1.02rem; line-height: 1.35; }
+.cl-table th, .cl-table td { padding: 7px 9px; text-align: center; border-bottom: 1px solid #263140; }
+.cl-table thead th { position: sticky; top: 0; z-index: 1; background: #17102a; color: var(--gold); font: 400 1rem 'Forum', serif; border-bottom: 1px solid var(--line-strong); }
+.cl-table .cl-left { text-align: left; }
+.cl-table .cl-fe { color: var(--muted); }
+.cl-table .cl-s { width: 38px; padding-inline: 4px; }
+.cl-table tbody tr:hover { background: #d9a44112; }
+.cl-table tr.cl-new td { border-top: 2px solid var(--gold-deep); }
+
+/* Риси, ранги, випробування */
+.cl-feat, .cl-realm, .cl-trial { margin-bottom: 14px; padding: 12px 18px; background: #ffffff06; border: 1px solid var(--line); border-radius: 10px; }
+.cl-feat header, .cl-realm header, .cl-trial header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 4px; }
+.cl-feat h4, .cl-realm h4, .cl-trial h4 { font: 400 1.45rem 'Forum', serif; color: var(--parchment); }
+.cl-feat p, .cl-realm p { margin-bottom: .6em; }
+.cl-feat p:last-child, .cl-realm p:last-child { margin-bottom: 0; }
+.cl-sky { border-color: var(--line-strong); background: #d9a44110; }
+
+.cl-stages { list-style: none; display: grid; gap: 8px; margin: 10px 0 4px; grid-template-columns: repeat(2, 1fr); }
+.cl-stages li { display: flex; gap: 12px; padding: 8px 12px; background: #0f141c; border: 1px solid #263140; border-radius: 8px; }
+.cl-stages b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; font: 400 1.2rem 'Forum', serif; color: var(--night); background: var(--gold); border-radius: 50%; }
+.cl-stages strong { display: block; font: 400 1.15rem 'Forum', serif; color: var(--gold); }
+.cl-stages span { display: block; color: var(--muted); font-size: 1rem; line-height: 1.4; }
+
+.cl-trials { display: grid; gap: 14px; margin-top: 18px; grid-template-columns: repeat(2, 1fr); }
+.cl-trial { margin: 0; }
+.cl-trial header { align-items: flex-start; }
+.cl-trial header .cl-lv { flex: 1 0 100%; width: fit-content; }
+.cl-dc { margin-left: auto; color: var(--muted); font-style: italic; }
+.cl-trial ul { margin: 0 0 8px 1.1em; }
+.cl-trial li { margin-bottom: 3px; font-size: 1.05rem; line-height: 1.5; }
+.cl-trial p { font-size: 1.1rem; }
+
+/* Підкласи */
+.cl-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 20px; }
+.cl-picks button { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; text-align: left; font-size: 1.05rem; line-height: 1.2; }
+.cl-sym { flex: none; font-size: 1.5rem; line-height: 1; }
+.cl-path h3 { font: 400 2rem 'Forum', serif; color: var(--gold); }
+.cl-spells { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.cl-spells li { padding: 5px 14px; font-size: 1.05rem; background: #0f141c; border: 1px solid #263140; border-radius: 999px; }
+.cl-spells b { color: var(--gold); margin-right: 6px; font-weight: 400; font-family: 'Forum', serif; }
+
+@media (max-width: 800px) {
+  .cl-stages, .cl-trials { grid-template-columns: 1fr; }
+  .cl-basics div { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (max-width: 700px) {
+  .g-modal.cl-modal { height: 92vh; padding: 20px 16px 12px; }
+  .cl-head h3 { font-size: 1.8rem; }
+  .cl-avatar { width: 48px; height: 48px; }
+  .cl-body { padding-right: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .cl-tabs button, .cl-picks button { transition: none; } }
+
+/* Додаткові вкладки класів (Ляльки, Карти): блоки text / cards / table */
+.cl-block { margin-bottom: 28px; }
+.cl-bt { margin-bottom: 10px; font: 400 1.6rem 'Forum', serif; color: var(--gold); }
+.cl-table.cl-mini { min-width: 520px; }
+.cl-table.cl-mini th, .cl-table.cl-mini td { text-align: left; vertical-align: top; }
+.cl-table.cl-mini td:first-child { white-space: nowrap; color: var(--gold); font-family: 'Forum', serif; }
+.cl-block .cl-note { margin-top: 8px; }
+.cl-mini-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.cl-mini-cards .cl-feat { margin: 0; }
+.cl-mini-cards .cl-feat p { font-size: 1.05rem; }
+.cl-table.cl-mini td.cl-nw { white-space: nowrap; }

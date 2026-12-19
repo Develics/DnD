@@ -251,5 +251,4 @@ function Soon({ id }) {
     </section>
   )
 }
-export const Classes = () => <Soon id="classes" />
 export const Races = () => <Soon id="races" />
