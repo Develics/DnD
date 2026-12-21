@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { gods as defaultGods, ui } from './godsData'
 import { perks, pick, pui } from './perks'
 import { useDialog } from './useDialog'
+import { ModalTools } from './modalView'
 import { imageMap, videoMap } from './assetMap'
 import GodIntro from './GodFx'
 import './gods.css'
@@ -240,6 +241,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
                 onClick={(e) => e.stopPropagation()}
               >
                 <button className="g-close" onClick={close} aria-label={ui[l].close}>✕</button>
+                <ModalTools />
                 <button className="g-nav g-arrow g-arrow-prev" onClick={() => go(-1)} aria-label={pui[l].prev}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
                 </button>

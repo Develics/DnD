@@ -1,0 +1,32 @@
+/* Кнопки A− A+ і «розмір вікна» над вікнами: стоять на верхній рамці й нічого не закривають */
+.mv-tools {
+  position: absolute; top: -19px; right: 62px; z-index: 5; display: flex; align-items: center; gap: 3px; padding: 3px;
+  background: #0a0612; border: 1px solid var(--gold-deep); border-radius: 12px; box-shadow: 0 6px 20px #000a;
+}
+.mv-tools button {
+  min-width: 34px; height: 28px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  font: 400 1rem 'Forum', serif; color: var(--parchment); cursor: pointer;
+  background: #ffffff0a; border: 1px solid var(--line); border-radius: 8px; transition: background .2s, color .2s, border-color .2s;
+}
+.mv-tools button:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.mv-tools button:disabled { opacity: .35; cursor: default; }
+.mv-tools button[aria-pressed='true'] { background: #d9a44122; border-color: var(--gold); color: var(--gold); }
+.mv-a { font-size: 1.2rem; }
+.mv-size { font: 400 1.15rem sans-serif !important; }
+.mv-pct { min-width: 44px; text-align: center; color: var(--muted); font: 400 .9rem 'Forum', serif; }
+/* у вікнах із обрізаними краями (світи, герой) кнопки стоять усередині, у верхньому куті */
+.w-modal .mv-tools, .w-char .mv-tools { top: 10px; right: 58px; }
+.w-char-text h3 { padding-right: 220px; }
+
+/* Розмір тексту: збільшує вміст вікна (нижче 100% не буває) */
+html[data-mv-z] :is(.g-modal .g-body, .cl-modal .cl-head, .cl-modal .cl-tabs, .cl-modal .cl-body, .p-modal .p-layout, .w-modal .w-scroll, .w-char .w-char-text) { zoom: var(--mv-z); }
+
+/* Розмір вікна: стандартний або більший (на телефонах вікна й так на весь екран) */
+@media (min-width: 701px) {
+  html[data-mv-big] .g-modal { width: min(1500px, 100%); height: calc(100dvh - 96px); max-height: none; }
+  html[data-mv-big] .w-modal { width: min(1500px, 100%); height: calc(100dvh - 44px); max-height: none; }
+  html[data-mv-big] .w-char { width: min(1300px, 100%); max-height: calc(100dvh - 44px); }
+  .g-modal, .w-modal { transition: width .3s ease, height .3s ease; }
+}
+@media (max-width: 700px) { .mv-size { display: none; } .mv-tools { right: 56px; } .w-char-text h3 { padding-right: 36px; } }
+@media (prefers-reduced-motion: reduce) { .g-modal, .w-modal { transition: none; } }

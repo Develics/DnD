@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { imageMap } from './assetMap'
 import { useDialog } from './useDialog'
+import { ModalTools } from './modalView'
 import { REALMS, STAGES, TRIALS, TRIAL_RULES, UI } from './cultivatorData'
 import { CLASSES } from './classRegistry'
 import { Ambient, ClassIntro } from './ClassFx'
@@ -379,6 +380,7 @@ export default function Classes() {
                 <button className="g-close" onClick={() => setOpenId(null)} aria-label={T.close}>
                   ✕
                 </button>
+                <ModalTools />
                 <header className="cl-head">
                   {img && <img className="cl-avatar" src={img} alt="" style={{ objectPosition: cfg.focus }} />}
                   <div>

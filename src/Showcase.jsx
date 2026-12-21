@@ -10,6 +10,7 @@ import NineSuns from './NineSuns'
 import SphereWeave from './SphereWeave'
 import GmLauncher from './GmLauncher'
 import { useDialog } from './useDialog'
+import { ModalTools } from './modalView'
 import { imageMap } from './assetMap'
 import './showcase.css'
 
@@ -233,6 +234,7 @@ function Items({ items, imgs, id, title, filters }) {
                 <button className="g-close" onClick={() => setSel(null)} aria-label={ui[l].close}>
                   ✕
                 </button>
+                <ModalTools />
                 <div className="g-body">
                   <figure className="g-portrait">
                     <span className="g-sym">{sel.symbol}</span>

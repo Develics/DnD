@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { EGGS, PETS, UI } from './petsData'
 import { buildPet } from './petsStats'
 import { useDialog } from './useDialog'
+import { ModalTools } from './modalView'
 import { imageMap } from './assetMap'
 import './pets.css'
 
@@ -124,6 +125,7 @@ function EggWindow({ egg, l, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <button className="g-close" onClick={onClose} aria-label={T.close}>✕</button>
+        <ModalTools />
 
         <div className="p-layout">
           <aside className="p-side">

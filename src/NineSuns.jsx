@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { characters, nsUi, story } from './nineSunsData'
 import { useDialog } from './useDialog'
+import { ModalTools } from './modalView'
 import { imageMap } from './assetMap'
 import NineSunsMap from './NineSunsMap'
 import './world.css'
@@ -77,6 +78,7 @@ export default function NineSuns({ mode, setMode }) {
               onClick={(e) => e.stopPropagation()}
             >
               <button className="g-close" onClick={close} aria-label={t.close}>✕</button>
+              <ModalTools />
               <div className="w-scroll">
                 <h3>{t.title}</h3>
                 <p className="w-tag">{t.tagline}</p>
@@ -143,6 +145,7 @@ export default function NineSuns({ mode, setMode }) {
               onClick={(e) => e.stopPropagation()}
             >
               <button className="g-close" onClick={() => setChar(null)} aria-label={t.close}>✕</button>
+              <ModalTools />
               <figure className="g-portrait">
                 <span className="g-sym">{char.symbol}</span>
                 {charImgs[char.image] && <img src={charImgs[char.image]} alt={c.name} />}

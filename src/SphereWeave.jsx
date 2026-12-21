@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { sphereStory, sphereUi } from './sphereData'
 import { useDialog } from './useDialog'
+import { ModalTools } from './modalView'
 import './world.css'
 import './sphere.css'
 
@@ -184,6 +185,7 @@ export default function SphereWeave({ mode, setMode }) {
               <button className="g-close" onClick={close} aria-label={t.close}>
                 ✕
               </button>
+              <ModalTools />
               <div className="w-scroll">
                 <h3>{t.title}</h3>
                 <p className="w-tag">{t.tagline}</p>
