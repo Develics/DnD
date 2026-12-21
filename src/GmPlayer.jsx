@@ -36,7 +36,7 @@ const saveMe = (m) => {
   }
 }
 
-export default function GmPlayer({ l, code, onClose }) {
+export default function GmPlayer({ l, code, broker = 0, onClose }) {
   const t = useMemo(() => ({ ...nsUi[l], ...monUi[l], ...gmUi[l] }), [l])
   const p = t.player
   const rootRef = useRef(null)
@@ -69,7 +69,7 @@ export default function GmPlayer({ l, code, onClose }) {
   // ───── зв’язок із Майстром ─────
   useEffect(() => {
     if (!named) return
-    const room = joinRoom(code, {
+    const room = joinRoom(code, meRef.current.pid, broker, {
       onState: (st, why) => {
         setConn({ st, why: why || '' })
         if (st === 'online') room.send({ t: 'hello', pid: meRef.current.pid, name: meRef.current.name })
@@ -100,7 +100,7 @@ export default function GmPlayer({ l, code, onClose }) {
       room.close()
       link.current = null
     }
-  }, [code, named])
+  }, [code, broker, named])
 
   const join = (e) => {
     e.preventDefault()
@@ -186,7 +186,7 @@ export default function GmPlayer({ l, code, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const status = gone ? (gone === 'full' ? p.full : p.kicked) : conn.st === 'online' ? (snap ? p.online : p.wait) : conn.why === 'nohost' ? p.nohost : conn.st === 'connecting' ? p.connecting : p.offline
+  const status = gone ? (gone === 'full' ? p.full : p.kicked) : conn.st === 'online' ? (snap ? p.online : p.wait) : conn.why === 'nohost' ? p.nohost : conn.why === 'network' ? p.noServer : conn.st === 'connecting' ? p.connecting : p.offline
   const live = !gone && conn.st === 'online'
   const takenBy = (ref) => roster.find((r) => r.ref === ref && r.pid !== me.pid)
   const placed = new Set(layers.filter((x) => x.kind === 'char').map((x) => x.ref))

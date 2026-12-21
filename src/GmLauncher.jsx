@@ -10,8 +10,9 @@ const GameMaster = lazy(loadGm)
 const GmPlayer = lazy(() => import('./GmPlayer'))
 const roomFromUrl = () => {
   try {
-    const c = new URLSearchParams(window.location.search).get('room')
-    return validCode(c) ? c : null
+    const q = new URLSearchParams(window.location.search)
+    const c = q.get('room')
+    return validCode(c) ? { code: c, broker: Math.max(0, Math.min(9, parseInt(q.get('b'), 10) || 0)) } : null
   } catch {
     return null
   }
@@ -36,6 +37,7 @@ export default function GmLauncher({ l }) {
     try {
       const u = new URL(window.location.href)
       u.searchParams.delete('room')
+      u.searchParams.delete('b')
       window.history.replaceState(null, '', u.pathname + u.search + u.hash)
     } catch {
       // адресу не змінити — не страшно
@@ -63,7 +65,7 @@ export default function GmLauncher({ l }) {
         <AnimatePresence>
           {room && (
             <Suspense key="gp" fallback={<div style={veil} role="status">{t.loading}</div>}>
-              <GmPlayer l={l} code={room} onClose={leave} />
+              <GmPlayer l={l} code={room.code} broker={room.broker} onClose={leave} />
             </Suspense>
           )}
           {!room && open && (

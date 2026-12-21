@@ -150,22 +150,19 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
     R.current.host?.close()
     R.current.pl.clear()
     setPlayers([])
-    const attempt = (code, n) => {
+    const attempt = (code) => {
       R.current.host = hostRoom(code, {
         onConn,
         onState: (st, why) => {
           if (st === 'starting') setRoom({ code, status: 'starting' })
           else if (st === 'open') {
             remember(code)
-            setRoom({ code, status: 'open' })
-          } else if (why === 'taken' && n < 4) {
-            R.current.host?.close()
-            attempt(newCode(), n + 1)
+            setRoom({ code, status: 'open', broker: why })
           } else setRoom({ code, status: 'error', err: why })
         },
       })
     }
-    attempt(remembered() || newCode(), 0)
+    attempt(remembered() || newCode())
   }, [onConn])
 
   const assign = useCallback(
@@ -202,7 +199,7 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
 // Вікно «Онлайн-кімната»
 export function NetModal({ t, l, room, players, chars, onStart, onStop, onAssign, onKick, copied, onCopy }) {
   const n = t.online
-  const link = room?.status === 'open' ? roomLink(room.code) : ''
+  const link = room?.status === 'open' ? roomLink(room.code, room.broker) : ''
   const err = room?.status === 'error' ? (room.err === 'network' ? n.errNet : room.err === 'load' ? n.errLoad : n.errOther) : null
   return (
     <div className="gm-net">
