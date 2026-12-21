@@ -77,7 +77,7 @@ const Stepper = ({ value, min, max, onChange, label, disabled }) => (
 )
 
 // ───────────── Бібліотека: персонажі ─────────────
-export const CharList = memo(function CharList({ l, t, chars, placed, lvlOf, onLvl, onToggle, onDrag, party }) {
+export const CharList = memo(function CharList({ l, t, chars, placed, lvlOf, onLvl, onToggle, onDrag, party, renaming, setRenaming, onPic, onReset, onRename, onDelete }) {
   if (!chars.length) return <p className="gm-empty">{t.lib.empty}</p>
   return (
     <>
@@ -109,10 +109,29 @@ export const CharList = memo(function CharList({ l, t, chars, placed, lvlOf, onL
                 title={c[l].name}
               >
                 <span className="gm-face" style={{ '--tc': '#d9a441' }}>
-                  <Face info={{ emoji: c.symbol, src: charImgs[c.image] }} />
+                  <Face info={{ emoji: c.symbol, src: c.src || charImgs[c.image] }} />
                 </span>
                 <span className="gm-ctxt">
-                  <b>{c[l].name}</b>
+                  {renaming === c.id ? (
+                    <input
+                      className="gm-rename"
+                      defaultValue={c[l].name}
+                      placeholder={t.lib.namePh}
+                      maxLength={40}
+                      autoFocus
+                      draggable={false}
+                      onFocus={(e) => e.target.select()}
+                      onClick={(e) => e.stopPropagation()}
+                      onBlur={(e) => onRename(c.id, e.target.value)}
+                      onKeyDown={(e) => {
+                        e.stopPropagation()
+                        if (e.key === 'Enter') e.currentTarget.blur()
+                        if (e.key === 'Escape') setRenaming(null)
+                      }}
+                    />
+                  ) : (
+                    <b>{c[l].name}</b>
+                  )}
                   <small>{c[l].kind}</small>
                 </span>
                 <span className="gm-eye" aria-hidden="true">{on ? '●' : '○'}</span>
@@ -120,6 +139,12 @@ export const CharList = memo(function CharList({ l, t, chars, placed, lvlOf, onL
               <span className="gm-lvlbox">
                 <i>LVL</i>
                 <Stepper value={lvlOf(c)} min={1} max={20} onChange={(v) => onLvl(c.id, v)} label={`LVL ${c[l].name}`} />
+                <span className="gm-cacts">
+                <button onClick={() => onPic(c.id)} title={t.lib.pic} aria-label={`${t.lib.pic}: ${c[l].name}`}>📷</button>
+                {c.custom && <button onClick={() => setRenaming(c.id)} title={t.lib.rename} aria-label={`${t.lib.rename}: ${c[l].name}`}>✎</button>}
+                {c.swapped && <button onClick={() => onReset(c.id)} title={t.lib.reset} aria-label={`${t.lib.reset}: ${c[l].name}`}>↺</button>}
+                {c.custom && <button className="del" onClick={() => onDelete(c.id)} title={t.lib.del} aria-label={`${t.lib.del}: ${c[l].name}`}>✕</button>}
+                </span>
               </span>
             </div>
           )

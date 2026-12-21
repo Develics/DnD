@@ -1,0 +1,253 @@
+// Онлайн-кімната, сторона Майстра: хто підключився, хто яким персонажем керує, розсилка карти гравцям.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { MAX_PLAYERS, cleanName, hostRoom, newCode, roomLink, validCode } from './gmNet'
+
+const KEY = 'dnd-gm-room'
+const remembered = () => {
+  try {
+    const c = localStorage.getItem(KEY)
+    return validCode(c) ? c : null
+  } catch {
+    return null
+  }
+}
+const remember = (c) => {
+  try {
+    localStorage.setItem(KEY, c)
+  } catch {
+    // не страшно: наступного разу буде новий код
+  }
+}
+
+// Лише те, що гравцям потрібно знати про шар (без прихованих і службових полів)
+const pub = (L) => ({ uid: L.uid, kind: L.kind, ref: L.ref, x: L.x, y: L.y, size: L.size, n: L.n, color: L.color, name: L.name, opacity: L.opacity, icon: L.icon, locked: L.locked })
+
+// scene, world — поточна карта Майстра; cfg — вигляд (сітка, підписи…); netLib — картинки «своїх» персонажів і монстрів;
+// isChar(ref) — чи існує такий персонаж; onMove(гравець, {world, ref, x, y}) — Майстер застосовує хід.
+export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
+  const [room, setRoom] = useState(null) // null або { code, status: 'starting' | 'open' | 'error', err }
+  const [players, setPlayers] = useState([]) // [{ pid, name, ref, online }]
+  const R = useRef({ host: null, pl: new Map(), ver: 0, lib: null })
+  const live = useRef(null)
+  useEffect(() => {
+    live.current = { scene, world, cfg, netLib, isChar, onMove, players }
+  })
+
+  const sync = useCallback(() => setPlayers([...R.current.pl.values()].map(({ pid, name, ref, online }) => ({ pid, name, ref, online }))), [])
+
+  const push = useCallback((pl) => {
+    const L = live.current
+    if (!L || !pl.conn?.open) return
+    const msg = {
+      t: 'state',
+      world: L.world,
+      loc: L.scene.loc,
+      cfg: L.cfg,
+      layers: L.scene.layers.filter((x) => !x.hidden).map(pub),
+      roster: [...R.current.pl.values()].map(({ pid, name, ref, online }) => ({ pid, name, ref, online })),
+      lv: R.current.ver,
+    }
+    if (pl.lv !== R.current.ver) {
+      msg.lib = L.netLib
+      pl.lv = R.current.ver
+    }
+    try {
+      pl.conn.send(msg)
+    } catch {
+      // зв’язок урвався, гравець повернеться сам
+    }
+  }, [])
+  const pushAll = useCallback(() => R.current.pl.forEach((pl) => pl.online && push(pl)), [push])
+
+  // нова версія карти, зображень чи складу гравців — розсилаємо всім (з невеликою паузою, щоб не засипати під час перетягування)
+  useEffect(() => {
+    if (room?.status !== 'open') return
+    if (R.current.lib !== netLib) {
+      R.current.lib = netLib
+      R.current.ver++
+    }
+    const id = setTimeout(pushAll, 40)
+    return () => clearTimeout(id)
+  }, [room?.status, scene, world, cfg, netLib, players, pushAll])
+
+  const onData = useCallback(
+    (conn, d) => {
+      const Rr = R.current
+      if (!d || typeof d !== 'object') return
+      if (d.t === 'hello') {
+        const pid = typeof d.pid === 'string' && /^[a-z0-9]{8,40}$/.test(d.pid) ? d.pid : null
+        if (!pid) return
+        let pl = Rr.pl.get(pid)
+        if (!pl) {
+          if (Rr.pl.size >= MAX_PLAYERS) {
+            try {
+              conn.send({ t: 'full' })
+              setTimeout(() => conn.close(), 400)
+            } catch {
+              // уже закрито
+            }
+            return
+          }
+          pl = { pid, name: '', ref: null, online: false, conn: null, lv: -1 }
+          Rr.pl.set(pid, pl)
+        }
+        if (pl.conn && pl.conn !== conn) {
+          try {
+            pl.conn.close()
+          } catch {
+            // уже закрито
+          }
+        }
+        pl.conn = conn
+        pl.online = true
+        pl.lv = -1
+        pl.name = cleanName(d.name, '?')
+        conn.__pid = pid
+        sync()
+        push(pl)
+        return
+      }
+      const pl = conn.__pid && Rr.pl.get(conn.__pid)
+      if (!pl || pl.conn !== conn) return
+      if (d.t === 'claim') {
+        const ref = typeof d.ref === 'string' ? d.ref : null
+        if (ref && !live.current.isChar(ref)) return
+        const taken = ref && [...Rr.pl.values()].some((o) => o !== pl && o.ref === ref)
+        if (!taken) pl.ref = ref
+        sync()
+        push(pl)
+      } else if (d.t === 'move') live.current.onMove({ pid: pl.pid, name: pl.name, ref: pl.ref }, d)
+    },
+    [push, sync]
+  )
+
+  const onConn = useCallback(
+    (conn) => {
+      conn.on('data', (d) => onData(conn, d))
+      conn.on('close', () => {
+        for (const pl of R.current.pl.values()) {
+          if (pl.conn === conn) {
+            pl.conn = null
+            pl.online = false
+          }
+        }
+        sync()
+      })
+      conn.on('error', () => {})
+    },
+    [onData, sync]
+  )
+
+  const stop = useCallback(() => {
+    R.current.host?.close()
+    R.current.host = null
+    R.current.pl.clear()
+    setPlayers([])
+    setRoom(null)
+  }, [])
+
+  const start = useCallback(() => {
+    R.current.host?.close()
+    R.current.pl.clear()
+    setPlayers([])
+    const attempt = (code, n) => {
+      R.current.host = hostRoom(code, {
+        onConn,
+        onState: (st, why) => {
+          if (st === 'starting') setRoom({ code, status: 'starting' })
+          else if (st === 'open') {
+            remember(code)
+            setRoom({ code, status: 'open' })
+          } else if (why === 'taken' && n < 4) {
+            R.current.host?.close()
+            attempt(newCode(), n + 1)
+          } else setRoom({ code, status: 'error', err: why })
+        },
+      })
+    }
+    attempt(remembered() || newCode(), 0)
+  }, [onConn])
+
+  const assign = useCallback(
+    (pid, ref) => {
+      const pl = R.current.pl.get(pid)
+      if (!pl) return
+      for (const o of R.current.pl.values()) if (o !== pl && ref && o.ref === ref) o.ref = null
+      pl.ref = ref || null
+      sync()
+    },
+    [sync]
+  )
+  const kick = useCallback(
+    (pid) => {
+      const pl = R.current.pl.get(pid)
+      if (!pl) return
+      try {
+        pl.conn?.send({ t: 'kick' })
+        const c = pl.conn
+        setTimeout(() => c?.close(), 300)
+      } catch {
+        // уже закрито
+      }
+      R.current.pl.delete(pid)
+      sync()
+    },
+    [sync]
+  )
+  useEffect(() => () => R.current.host?.close(), [])
+
+  return { room, players, start, stop, assign, kick, online: players.filter((p) => p.online).length }
+}
+
+// Вікно «Онлайн-кімната»
+export function NetModal({ t, l, room, players, chars, onStart, onStop, onAssign, onKick, copied, onCopy }) {
+  const n = t.online
+  const link = room?.status === 'open' ? roomLink(room.code) : ''
+  const err = room?.status === 'error' ? (room.err === 'network' ? n.errNet : room.err === 'load' ? n.errLoad : n.errOther) : null
+  return (
+    <div className="gm-net">
+      {!room && (
+        <>
+          <p>{n.intro}</p>
+          <button className="gm-btn primary" onClick={onStart}>🌐 {n.create}</button>
+        </>
+      )}
+      {room?.status === 'starting' && <p className="gm-net-wait" role="status">{n.starting}</p>}
+      {err && (
+        <>
+          <p className="gm-net-err" role="alert">{err}</p>
+          <button className="gm-btn primary" onClick={onStart}>{n.retry}</button>
+        </>
+      )}
+      {room?.status === 'open' && (
+        <>
+          <label className="gm-net-l" htmlFor="gm-net-link">{n.link}</label>
+          <div className="gm-net-link">
+            <input id="gm-net-link" type="text" readOnly value={link} onFocus={(e) => e.target.select()} />
+            <button className="gm-btn" onClick={() => onCopy(link)}>{copied ? n.copied : n.copy}</button>
+          </div>
+          <div className="gm-net-code">{n.code}: <b>{room.code}</b></div>
+          <div className="gm-net-l">{n.players} · {players.filter((p) => p.online).length}/{players.length}</div>
+          {players.length === 0 && <p className="gm-net-none">{n.none}</p>}
+          <ul className="gm-net-list">
+            {players.map((p) => (
+              <li key={p.pid} className={p.online ? 'on' : ''}>
+                <i className="gm-net-dot" title={p.online ? n.on : n.off} />
+                <b>{p.name}</b>
+                <select value={p.ref || ''} onChange={(e) => onAssign(p.pid, e.target.value)} aria-label={`${n.control}: ${p.name}`}>
+                  <option value="">{n.nobody}</option>
+                  {chars.map((c) => (
+                    <option key={c.id} value={c.id}>{c[l].name}</option>
+                  ))}
+                </select>
+                <button className="gm-net-x" onClick={() => onKick(p.pid)} title={n.kick} aria-label={`${n.kick}: ${p.name}`}>✕</button>
+              </li>
+            ))}
+          </ul>
+          <p className="gm-net-keep">{n.keep}</p>
+          <button className="gm-btn danger" onClick={onStop}>{n.stop}</button>
+        </>
+      )}
+    </div>
+  )
+}

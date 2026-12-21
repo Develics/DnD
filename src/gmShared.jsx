@@ -95,8 +95,9 @@ export function Face({ info }) {
   )
 }
 
-// Зменшує завантажену картинку до 192×192 (WebP), щоб вона вміщалась у localStorage
-export const toThumb = (file) =>
+// Зменшує завантажену картинку до 192×192 (WebP), щоб вона вміщалась у localStorage.
+// bias — яку частину високої картинки лишити: 0.5 — середину, 0.15 — верх (для портретів, щоб не різати обличчя)
+export const toThumb = (file, bias = 0.5) =>
   new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const img = new Image()
@@ -108,7 +109,7 @@ export const toThumb = (file) =>
       const r = Math.max(s / img.width, s / img.height)
       const w = img.width * r
       const h = img.height * r
-      c.getContext('2d').drawImage(img, (s - w) / 2, (s - h) / 2, w, h)
+      c.getContext('2d').drawImage(img, (s - w) / 2, (s - h) * bias, w, h)
       URL.revokeObjectURL(url)
       resolve(c.toDataURL('image/webp', 0.9))
     }
@@ -152,7 +153,7 @@ const readJson = (key) => {
 
 // Старі арени (окремі для двох світів) переходять у нові карти: токени «Дев’яти сонць» — на карту Сонця, «сплетіння» — на карту Сплетіння.
 function migrate() {
-  const lib = { uploaded: [], pics: {}, recent: [], net: true }
+  const lib = { uploaded: [], pics: {}, recent: [], net: true, people: [], cpics: {} }
   const scenes = { sun: emptyScene('sun'), sphere: emptyScene('sphere') }
   const take = (d, world) => {
     if (Array.isArray(d.uploaded)) for (const u of d.uploaded) if (!lib.uploaded.some((x) => x.id === u.id)) lib.uploaded.push(u)
@@ -230,6 +231,9 @@ export function readStore() {
       pics: libIn.pics && typeof libIn.pics === 'object' && !Array.isArray(libIn.pics) ? libIn.pics : {},
       recent: Array.isArray(libIn.recent) ? libIn.recent.map((id) => ALIAS[id] || id).slice(0, 12) : [],
       net: libIn.net !== false,
+      // «свої» персонажі з картинкою й нові картинки героїв зі списку
+      people: Array.isArray(libIn.people) ? libIn.people.filter((p) => p && typeof p.id === 'string' && typeof p.src === 'string').map((p) => ({ id: p.id, name: String(p.name || '').slice(0, 40), src: p.src })) : [],
+      cpics: libIn.cpics && typeof libIn.cpics === 'object' && !Array.isArray(libIn.cpics) ? libIn.cpics : {},
     },
     lvls: src.lvls && typeof src.lvls === 'object' ? src.lvls : {},
     ui,

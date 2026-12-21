@@ -4,9 +4,10 @@ import { characters, nsUi } from './nineSunsData'
 import { ALIAS, TYPE_COLOR, monUi, suUrl } from './monstersData'
 import { useDialog } from './useDialog'
 import { LOCATIONS, LOC_BY_ID, gmUi, COLS, ROWS, BOARD_W, BOARD_H, MARKS, MARK_ICONS, FT, clamp } from './gmData'
-import { BASE, FILE_MONSTERS, charImgs, idForName, pretty, toThumb, sizeFor, uid, readStore, writeStore, sanitizeScene, splitLegacy, emptyScene, WORLDS } from './gmShared'
+import { BASE, FILE_MONSTERS, charImgs, idForName, keyOf, pretty, toThumb, sizeFor, uid, readStore, writeStore, sanitizeScene, splitLegacy, emptyScene, WORLDS } from './gmShared'
 import { SunEmblem, WeaveEmblem } from './gmArt'
-import Board, { Rulers } from './gmBoard'
+import Board, { Rulers, rulerText } from './gmBoard'
+import { useRoomHost, NetModal } from './gmOnline'
 import { Panel, CharList, Bestiary, AutoPanel, Navigator, DockPanel, MusicPanel, zoomAt } from './gmPanels'
 import './gamemaster.css'
 
@@ -15,6 +16,8 @@ import './gamemaster.css'
 // Рівень (LVL) героя: поле lvl у nineSunsData.js (необов’язкове) або число, яке задає Майстер у вікні.
 
 const TOOLS = ['move', 'hand', 'zoom', 'mark', 'ruler', 'erase']
+// Фігури лінійки: лінія міряє відстань, решта показують зону атаки
+const SHAPES = ['line', 'cone', 'square', 'circle']
 const KEYS = { KeyV: 'move', KeyH: 'hand', KeyZ: 'zoom', KeyM: 'mark', KeyU: 'ruler', KeyE: 'erase' }
 
 const ICON = {
@@ -23,6 +26,10 @@ const ICON = {
   zoom: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21M8 10.5h5M10.5 8v5',
   mark: 'M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10zM12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
   ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+  line: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+  cone: 'M3.5 12L20 4.5v15z',
+  square: 'M5 5h14v14H5z',
+  circle: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z',
   erase: 'M20 20H9M5 15l8-8a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3l-6 6H9z',
 }
 const Icon = ({ k }) => (
@@ -119,7 +126,6 @@ function MenuBar({ menus, open, setOpen }) {
 
 export default function GameMaster({ l, onClose }) {
   const t = useMemo(() => ({ ...nsUi[l], ...monUi[l], ...gmUi[l] }), [l])
-  const chars = characters
   const rootRef = useRef(null)
   useDialog(rootRef, true)
 
@@ -127,13 +133,22 @@ export default function GameMaster({ l, onClose }) {
   const init = useRef(null)
   if (!init.current) {
     const s = readStore()
-    for (const w of WORLDS) s.scenes[w] = { ...s.scenes[w], layers: s.scenes[w].layers.filter((x) => x.kind !== 'char' || chars.some((c) => c.id === x.ref)) }
+    const known = (id) => characters.some((c) => c.id === id) || s.lib.people.some((p) => p.id === id)
+    for (const w of WORLDS) s.scenes[w] = { ...s.scenes[w], layers: s.scenes[w].layers.filter((x) => x.kind !== 'char' || known(x.ref)) }
     if (typeof window !== 'undefined' && window.innerWidth < 900) s.ui = { ...s.ui, dockLib: false, dockRight: false }
     init.current = s
   }
   // у кожної карти (Сонце, Велике сплетіння сфер) своя історія дій
   const [hists, setHists] = useState(() => Object.fromEntries(WORLDS.map((w) => [w, { list: [{ k: 'start', scene: init.current.scenes[w] }], pos: 0 }])))
   const [lib, setLib] = useState(init.current.lib)
+  // Персонажі: герої з nineSunsData (з можливою новою картинкою) + «свої», яких додав Майстер
+  const chars = useMemo(
+    () => [
+      ...characters.map((c) => ({ ...c, src: lib.cpics[c.id] || charImgs[c.image] || null, swapped: !!lib.cpics[c.id] })),
+      ...lib.people.map((p) => ({ id: p.id, symbol: '🧙', src: p.src, custom: true, uk: { name: p.name, kind: t.lib.mine }, ru: { name: p.name, kind: t.lib.mine } })),
+    ],
+    [lib.cpics, lib.people, t]
+  )
   const [lvls, setLvls] = useState(init.current.lvls)
   const [ui, setUiState] = useState(init.current.ui)
   const setUi = useCallback((p) => setUiState((u) => ({ ...u, ...(typeof p === 'function' ? p(u) : p) })), [])
@@ -143,6 +158,9 @@ export default function GameMaster({ l, onClose }) {
   const [markIcon, setMarkIcon] = useState('📍')
   const [markColor, setMarkColor] = useState(MARKS[0])
   const [ruler, setRuler] = useState(null)
+  const [rulerShape, setRulerShape] = useState('line')
+  const [fly, setFly] = useState(null) // меню фігур біля лінійки: null або { x, y } у координатах .gm-body
+  const [renaming, setRenaming] = useState(null)
   const [menu, setMenu] = useState(null)
   const [modal, setModal] = useState(null)
   const [toast, setToast] = useState(null)
@@ -153,6 +171,11 @@ export default function GameMaster({ l, onClose }) {
   const vpRef = useRef(null)
   const curRef = useRef(null)
   const fileRef = useRef(null)
+  const picRef = useRef(null)
+  const picFor = useRef(null)
+  const bodyRef = useRef(null)
+  const rulerBtn = useRef(null)
+  const flyT = useRef(0)
   const openRef = useRef(null)
   const toastT = useRef(0)
 
@@ -189,7 +212,7 @@ export default function GameMaster({ l, onClose }) {
     return { players: cs.length, avg }
   }, [layers, byChar, lvlOf])
 
-  S.current = { scene, world, byId, ui, sel: selV, vp, view, markIcon, markColor, party }
+  S.current = { scene, world, byId, ui, sel: selV, vp, view, markIcon, markColor, party, tool, chars: byChar }
 
   const showToast = useCallback((msg) => {
     setToast(msg)
@@ -217,6 +240,31 @@ export default function GameMaster({ l, onClose }) {
   const undo = useCallback(() => setHist((h) => (h.pos > 0 ? { ...h, pos: h.pos - 1 } : h)), [])
   const redo = useCallback(() => setHist((h) => (h.pos < h.list.length - 1 ? { ...h, pos: h.pos + 1 } : h)), [])
   const jump = useCallback((i) => setHist((h) => ({ ...h, pos: clamp(i, 0, h.list.length - 1) })), [])
+
+  // ───── онлайн-кімната: гравці рухають лише своїх персонажів ─────
+  const netLib = useMemo(() => ({ people: lib.people, cpics: lib.cpics, uploaded: lib.uploaded, pics: lib.pics, net: lib.net }), [lib.people, lib.cpics, lib.uploaded, lib.pics, lib.net])
+  const netCfg = useMemo(() => ({ grid: ui.grid, labels: ui.labels, fx: ui.fx, emblems: ui.emblems }), [ui.grid, ui.labels, ui.fx, ui.emblems])
+  const isChar = useCallback((ref) => S.current.chars.has(ref), [])
+  const onNetMove = useCallback(
+    (pl, m) => {
+      const { world: w, scene: sc } = S.current
+      const x = Number(m.x)
+      const y = Number(m.y)
+      if (m.world !== w || !pl.ref || m.ref !== pl.ref || !Number.isFinite(x) || !Number.isFinite(y)) return
+      const L = sc.layers.find((q) => q.kind === 'char' && q.ref === pl.ref && !q.hidden && !q.locked)
+      if (!L) return
+      commit('move', (s) => ({ ...s, layers: s.layers.map((q) => (q.uid === L.uid ? { ...q, x: clamp(x, 0, COLS), y: clamp(y, 0, ROWS) } : q)) }), pl.name)
+    },
+    [commit]
+  )
+  const net = useRoomHost({ scene, world, cfg: netCfg, netLib, isChar, onMove: onNetMove })
+  const [copied, setCopied] = useState(false)
+  const copyLink = useCallback((text) => {
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    }, () => {})
+  }, [])
 
   // ───── збереження в браузері ─────
   const latest = useRef(null)
@@ -419,6 +467,10 @@ export default function GameMaster({ l, onClose }) {
   const upload = async (e) => {
     const files = Array.from(e.target.files || [])
     e.target.value = ''
+    if (ui.libTab === 'chars') {
+      uploadChars(files)
+      return
+    }
     const added = []
     const pics = {}
     for (const f of files) {
@@ -427,7 +479,7 @@ export default function GameMaster({ l, onClose }) {
         const src = await toThumb(f)
         const id = idForName(name)
         if (id) pics[id] = src
-        else added.push({ id: `u-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name: pretty(name), src })
+        else added.push({ id: `u-${uid()}`, name: pretty(name), src })
       } catch {
         // це не картинка
       }
@@ -438,11 +490,100 @@ export default function GameMaster({ l, onClose }) {
     }
   }
 
+  // Вкладка «Персонажі»: файл з ім’ям героя міняє його картинку, будь-який інший додає нового персонажа
+  const uploadChars = async (files) => {
+    const keys = (c) => [keyOf(c.id), keyOf(c.uk.name), keyOf(c.ru.name)]
+    const people = []
+    const cpics = {}
+    for (const f of files) {
+      try {
+        const name = f.name.replace(/\.[^.]+$/, '')
+        const src = await toThumb(f, 0.15)
+        const hero = characters.find((c) => keys(c).includes(keyOf(name)))
+        if (hero) cpics[hero.id] = src
+        else people.push({ id: `p-${uid()}`, name: pretty(name).slice(0, 40), src })
+      } catch {
+        // це не картинка
+      }
+    }
+    if (people.length || Object.keys(cpics).length) setLib((b) => ({ ...b, people: [...b.people, ...people], cpics: { ...b.cpics, ...cpics } }))
+  }
+  // Кнопка 📷 біля персонажа: нова картинка саме для нього
+  const askPic = useCallback((id) => {
+    picFor.current = id
+    picRef.current?.click()
+  }, [])
+  const onPic = async (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    const id = picFor.current
+    picFor.current = null
+    if (!f || !id) return
+    try {
+      const src = await toThumb(f, 0.15)
+      setLib((b) => (b.people.some((p) => p.id === id) ? { ...b, people: b.people.map((p) => (p.id === id ? { ...p, src } : p)) } : { ...b, cpics: { ...b.cpics, [id]: src } }))
+    } catch {
+      // це не картинка
+    }
+  }
+  const resetChar = useCallback((id) => setLib((b) => {
+    const cpics = { ...b.cpics }
+    delete cpics[id]
+    return { ...b, cpics }
+  }), [])
+  const renamePerson = useCallback((id, name) => {
+    const v = name.trim().slice(0, 40)
+    if (v) setLib((b) => ({ ...b, people: b.people.map((p) => (p.id === id ? { ...p, name: v } : p)) }))
+    setRenaming(null)
+  }, [])
+  const deletePerson = useCallback((id) => {
+    const gone = (x) => x.kind === 'char' && x.ref === id
+    setLib((b) => ({ ...b, people: b.people.filter((p) => p.id !== id) }))
+    setLvls((p) => {
+      const n = { ...p }
+      delete n[id]
+      return n
+    })
+    commit('del', (s) => (s.layers.some(gone) ? { ...s, layers: s.layers.filter((x) => !gone(x)) } : s))
+    // з іншої карти токен прибираємо без запису в історію
+    setHists((hs) => Object.fromEntries(Object.entries(hs).map(([w, h]) => (w === worldRef.current ? [w, h] : [w, { ...h, list: h.list.map((e, i) => (i === h.pos ? { ...e, scene: { ...e.scene, layers: e.scene.layers.filter((x) => !gone(x)) } } : e)) }]))))
+  }, [commit])
+
+  // Меню фігур біля лінійки: виїжджає при наведенні (на телефоні — після тапу по лінійці)
+  const openFly = useCallback(() => {
+    clearTimeout(flyT.current)
+    const b = rulerBtn.current
+    const body = bodyRef.current
+    if (!b || !body) return
+    const r = b.getBoundingClientRect()
+    const o = body.getBoundingClientRect()
+    setFly({ x: r.right - o.left, y: r.top - o.top })
+  }, [])
+  const closeFlySoon = useCallback(() => {
+    clearTimeout(flyT.current)
+    flyT.current = setTimeout(() => setFly(null), 220)
+  }, [])
+  useEffect(() => () => clearTimeout(flyT.current), [])
+  useEffect(() => {
+    if (!fly) return
+    const onDown = (e) => {
+      if (!e.target.closest?.('.gm-fly, .gm-tool.ruler')) setFly(null)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [fly])
+  const pickShape = useCallback((s) => {
+    setRulerShape(s)
+    setRuler(null)
+    setTool('ruler')
+    setFly(null)
+  }, [])
+
   const infoOf = useCallback(
     (L) => {
       if (L.kind === 'char') {
         const c = byChar.get(L.ref)
-        return c ? { name: c[l].name, src: charImgs[c.image], emoji: c.symbol, ring: '#d9a441', tc: '#d9a441' } : null
+        return c ? { name: c[l].name, src: c.src, emoji: c.symbol, ring: '#d9a441', tc: '#d9a441' } : null
       }
       if (L.kind === 'mark') return { name: L.name || t.layerKinds.mark, emoji: L.icon || '📍', ring: L.color || '#e5483a', tc: L.color || '#e5483a' }
       const m = byId.get(ALIAS[L.ref] || L.ref)
@@ -543,7 +684,11 @@ export default function GameMaster({ l, onClose }) {
       } else if (!mod && e.code === 'KeyG') {
         setUi((u) => ({ grid: !u.grid }))
       } else if (!mod && KEYS[e.code]) {
-        setTool(KEYS[e.code])
+        // U: лінійка; повторне U міняє фігуру (лінія → конус → квадрат → коло)
+        if (KEYS[e.code] === 'ruler' && S.current.tool === 'ruler') {
+          setRulerShape((s) => SHAPES[(SHAPES.indexOf(s) + 1) % SHAPES.length])
+          setRuler(null)
+        } else setTool(KEYS[e.code])
       }
     }
     const onUp = (e) => {
@@ -568,6 +713,8 @@ export default function GameMaster({ l, onClose }) {
       { label: m.new, sc: '', act: newScene },
       { label: m.open, act: () => openRef.current?.click() },
       { label: m.save, act: saveScene },
+      { sep: true },
+      { label: `🌐  ${t.online.menu}`, on: !!net.room, act: () => setModal('net') },
       { sep: true },
       { label: m.exit, sc: 'Esc', act: onClose },
     ] },
@@ -697,11 +844,16 @@ export default function GameMaster({ l, onClose }) {
         )}
         {tool === 'ruler' && (
           <>
+            <span className="gm-shapes" role="group" aria-label={t.opt.shapeTip}>
+              {SHAPES.map((s) => (
+                <button key={s} className={rulerShape === s ? 'on' : ''} onClick={() => pickShape(s)} aria-pressed={rulerShape === s} title={t.opt.shapes[s]} aria-label={t.opt.shapes[s]}>
+                  <Icon k={s} />
+                </button>
+              ))}
+            </span>
             <span className="gm-opt-lbl">
-              {t.opt.dist}:{' '}
-              <b>
-                {ruler ? `${Math.round(Math.max(Math.abs(ruler.x2 - ruler.x1), Math.abs(ruler.y2 - ruler.y1)))} ${t.opt.cells} = ${Math.round(Math.max(Math.abs(ruler.x2 - ruler.x1), Math.abs(ruler.y2 - ruler.y1))) * FT} ${t.opt.ft}` : '—'}
-              </b>
+              {rulerShape === 'line' && `${t.opt.dist}: `}
+              <b>{ruler ? rulerText(ruler, t) : '—'}</b>
             </span>
             <button className="gm-obtn" onClick={() => setRuler(null)} disabled={!ruler}>{t.opt.clearRuler}</button>
             <span className="gm-opt-hint">{t.opt.ruler}</span>
@@ -712,24 +864,62 @@ export default function GameMaster({ l, onClose }) {
           <button className="gm-obtn" onClick={undo} disabled={hist.pos === 0} title={`${m.undo} (Ctrl+Z)`} aria-label={m.undo}>↶</button>
           <button className="gm-obtn" onClick={redo} disabled={hist.pos >= hist.list.length - 1} title={`${m.redo} (Ctrl+Shift+Z)`} aria-label={m.redo}>↷</button>
           <i className="gm-vsep" />
+          <button className={`gm-obtn gm-net-btn${net.room?.status === 'open' ? ' live' : ''}`} onClick={() => setModal('net')} aria-pressed={net.room?.status === 'open'} title={t.online.title}>
+            🌐<span className="gm-net-btn-t"> {t.online.btn}</span>
+            {net.room?.status === 'open' && <em>{net.online}</em>}
+          </button>
           <button className="gm-obtn" onClick={tog('dockLib')} aria-pressed={ui.dockLib} title={m.pLib}>📚</button>
           <button className="gm-obtn" onClick={tog('dockRight')} aria-pressed={ui.dockRight} title={m.dockR}>▥</button>
         </span>
       </div>
 
-      <div className="gm-body">
+      <div className="gm-body" ref={bodyRef}>
         <motion.aside className="gm-tools" aria-label={t.tools.move} {...slide(-30, 0.15)}>
-          {TOOLS.map((k) => (
-            <button key={k} className={`gm-tool${tool === k ? ' on' : ''}`} onClick={() => setTool(k)} aria-pressed={tool === k} title={`${t.tools[k]} (${Object.keys(KEYS).find((c) => KEYS[c] === k).slice(3)})`} aria-label={t.tools[k]}>
-              <Icon k={k} />
-            </button>
-          ))}
+          {TOOLS.map((k) =>
+            k === 'ruler' ? (
+              <button
+                key={k}
+                ref={rulerBtn}
+                className={`gm-tool ruler${tool === k ? ' on' : ''}`}
+                onClick={() => {
+                  setTool(k)
+                  openFly()
+                }}
+                onPointerEnter={(e) => e.pointerType === 'mouse' && openFly()}
+                onPointerLeave={(e) => e.pointerType === 'mouse' && closeFlySoon()}
+                onFocus={(e) => e.currentTarget.matches(':focus-visible') && openFly()}
+                aria-pressed={tool === k}
+                aria-haspopup="true"
+                aria-expanded={!!fly}
+                title={`${t.tools[k]} (U) · ${t.opt.shapes[rulerShape]}`}
+                aria-label={t.tools[k]}
+              >
+                <Icon k={tool === k ? rulerShape : k} />
+                <i className="gm-tool-tri" aria-hidden="true" />
+              </button>
+            ) : (
+              <button key={k} className={`gm-tool${tool === k ? ' on' : ''}`} onClick={() => { setTool(k); setFly(null) }} aria-pressed={tool === k} title={`${t.tools[k]} (${Object.keys(KEYS).find((c) => KEYS[c] === k).slice(3)})`} aria-label={t.tools[k]}>
+                <Icon k={k} />
+              </button>
+            )
+          )}
           <i className="gm-hsep" />
           <div className="gm-swatch" role="group" aria-label={t.m.mapSun}>
             <button className={`sph${world === 'sphere' ? ' top' : ''}`} style={{ '--c': locOf('sphere').c }} onClick={() => setWorld('sphere')} title={`🌌 ${t.sphere}`} aria-label={t.sphere} aria-pressed={world === 'sphere'} />
             <button className={`sun${world === 'sun' ? ' top' : ''}`} style={{ '--c': locOf('sun').c }} onClick={() => setWorld('sun')} title={`☀ ${t.sun}`} aria-label={t.sun} aria-pressed={world === 'sun'} />
           </div>
         </motion.aside>
+
+        {fly && (
+          <div className="gm-fly" style={{ left: fly.x, top: fly.y }} role="group" aria-label={t.opt.shapeTip} onPointerEnter={(e) => e.pointerType === 'mouse' && openFly()} onPointerLeave={(e) => e.pointerType === 'mouse' && closeFlySoon()}>
+            {SHAPES.map((s) => (
+              <button key={s} className={`gm-tool${tool === 'ruler' && rulerShape === s ? ' on' : ''}`} onClick={() => pickShape(s)} aria-pressed={tool === 'ruler' && rulerShape === s} title={t.opt.shapes[s]} aria-label={t.opt.shapes[s]}>
+                <Icon k={s} />
+                <span>{t.opt.shapes[s]}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {ui.dockLib && (
           <motion.aside className="gm-dock gm-dock-l" aria-label={t.lib.title} {...slide(-40, 0.2)}>
@@ -760,6 +950,12 @@ export default function GameMaster({ l, onClose }) {
                       onToggle={toggleChar}
                       onDrag={dragChar}
                       party={party}
+                      renaming={renaming}
+                      setRenaming={setRenaming}
+                      onPic={askPic}
+                      onReset={resetChar}
+                      onRename={renamePerson}
+                      onDelete={deletePerson}
                     />
                   </div>
                   <div className="gm-lib-body bs" hidden={ui.libTab !== 'mons'}>
@@ -767,7 +963,8 @@ export default function GameMaster({ l, onClose }) {
                   </div>
                   <div className="gm-lib-foot">
                     <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={upload} />
-                    <button className="gm-btn" onClick={() => fileRef.current?.click()} title={t.uploadHint}>{t.lib.upload}</button>
+                    <input ref={picRef} type="file" accept="image/*" hidden onChange={onPic} />
+                    <button className="gm-btn" onClick={() => fileRef.current?.click()} title={ui.libTab === 'chars' ? t.lib.uploadCharHint : t.uploadHint}>{ui.libTab === 'chars' ? t.lib.uploadChar : t.lib.upload}</button>
                     <button className="gm-btn danger" onClick={clearAll} disabled={!layers.length}>{t.lib.clear}</button>
                   </div>
                 </div>
@@ -815,6 +1012,7 @@ export default function GameMaster({ l, onClose }) {
               onDropItem={dropItem}
               ruler={ruler}
               setRuler={setRuler}
+              rulerShape={rulerShape}
               curRef={curRef}
             />
           </div>
@@ -862,6 +1060,9 @@ export default function GameMaster({ l, onClose }) {
         <span>{t.status.layers}: <b>{layers.length}</b></span>
         <span>{t.status.sel}: <b>{selV.length}</b></span>
         <span>👥 <b>{party.players}</b> · LVL <b>{party.avg || '—'}</b></span>
+        {net.room?.status === 'open' && (
+          <button className="gm-st-net" onClick={() => setModal('net')} title={t.online.title}>🌐 {t.online.joined(net.online)}</button>
+        )}
         <span className="gm-st-locs">
           <i style={{ '--c': curLoc.c }} />{world === 'sun' ? '☀' : '🌌'} {worldName} · {curLoc[l]}
         </span>
@@ -880,12 +1081,14 @@ export default function GameMaster({ l, onClose }) {
       <AnimatePresence>
         {modal && (
           <motion.div key="modal" className="gm-modal-bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setModal(null)}>
-            <motion.div className="gm-modal" role="dialog" aria-modal="true" aria-label={modal === 'keys' ? m.keys : m.about} initial={{ y: 20, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, scale: 0.98 }} onClick={(e) => e.stopPropagation()}>
+            <motion.div className="gm-modal" role="dialog" aria-modal="true" aria-label={modal === 'keys' ? m.keys : modal === 'net' ? t.online.title : m.about} initial={{ y: 20, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, scale: 0.98 }} onClick={(e) => e.stopPropagation()}>
               <header>
-                <b>{modal === 'keys' ? m.keys : m.about}</b>
+                <b>{modal === 'keys' ? m.keys : modal === 'net' ? `🌐 ${t.online.title}` : m.about}</b>
                 <button onClick={() => setModal(null)} aria-label={t.close}>✕</button>
               </header>
-              {modal === 'keys' ? (
+              {modal === 'net' ? (
+                <NetModal t={t} l={l} room={net.room} players={net.players} chars={chars} onStart={net.start} onStop={() => { net.stop(); showToast(t.online.toastOff) }} onAssign={net.assign} onKick={net.kick} copied={copied} onCopy={copyLink} />
+              ) : modal === 'keys' ? (
                 <dl className="gm-keys">
                   {t.keys.map(([k, v]) => (
                     <div key={k}>

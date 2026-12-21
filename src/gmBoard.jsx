@@ -10,6 +10,36 @@ import { zoomAt } from './gmPanels'
 const snapC = (v, size, on) => (on ? Math.round(v - size / 2) + size / 2 : v)
 const half = (v) => Math.round(v * 2) / 2
 
+// Лінійка й фігури атаки в клітинках: лінія (відстань), конус, квадрат, коло. Довжина округлюється до клітинки (1 кл. = 5 фт).
+// Конус: його ширина на дальньому краї дорівнює довжині (правило D&D 5e). Квадрат тягнеться від кута, коло — від центру.
+export function rulerInfo(r) {
+  const shape = r.shape || 'line'
+  const dx = r.x2 - r.x1
+  const dy = r.y2 - r.y1
+  const out = (n, o) => ({ shape, n, ft: n * FT, ax: r.x1, ay: r.y1, ...o })
+  if (shape === 'line') return out(Math.round(Math.max(Math.abs(dx), Math.abs(dy))), { ex: r.x2, ey: r.y2 })
+  if (shape === 'square') {
+    const n = Math.round(Math.max(Math.abs(dx), Math.abs(dy)))
+    const sx = dx < 0 ? -1 : 1
+    const sy = dy < 0 ? -1 : 1
+    return out(n, { ex: r.x1 + sx * n, ey: r.y1 + sy * n, rect: { x: Math.min(r.x1, r.x1 + sx * n), y: Math.min(r.y1, r.y1 + sy * n), w: n, h: n } })
+  }
+  const dist = Math.hypot(dx, dy)
+  const n = Math.round(dist)
+  const ux = dist ? dx / dist : 1
+  const uy = dist ? dy / dist : 0
+  const tx = r.x1 + ux * n
+  const ty = r.y1 + uy * n
+  if (shape === 'circle') return out(n, { ex: tx, ey: ty })
+  return out(n, { ex: tx, ey: ty, pts: [[r.x1, r.y1], [tx - (uy * n) / 2, ty + (ux * n) / 2], [tx + (uy * n) / 2, ty - (ux * n) / 2]] })
+}
+export const rulerText = (r, t) => {
+  const g = rulerInfo(r)
+  const base = `${g.n} ${t.opt.cells} · ${g.ft} ${t.opt.ft}`
+  if (g.shape === 'line') return base
+  return `${t.opt.shapes[g.shape]} · ${g.shape === 'circle' ? `${t.opt.radius} ` : ''}${base}`
+}
+
 const Token = memo(function Token({ L, info, selected, ox, oy, size, single, onResizeDown, z }) {
   const px = clamp(L.x + ox, 0, COLS) * CELL
   const py = clamp(L.y + oy, 0, ROWS) * CELL
@@ -70,7 +100,7 @@ export const Rulers = memo(function Rulers({ view, vp }) {
 
 export default function Board({
   scene, world, view, setView, vp, onSize, vpRef, tool, panHeld, sel, setSel, ui, infoOf, t, ready,
-  onMoveLayers, onResize, onAddMark, onErase, onDropItem, ruler, setRuler, curRef,
+  onMoveLayers, onResize, onAddMark, onErase, onDropItem, ruler, setRuler, rulerShape, curRef, canMove,
 }) {
   const boardRef = useRef(null)
   const g = useRef(null)
@@ -139,7 +169,18 @@ export default function Board({
     }
     if (tool === 'ruler') {
       g.current = { type: 'ruler' }
-      setRuler({ x1: bx, y1: by, x2: bx, y2: by })
+      // фігури стають центром чи кутом на сітці (з прив’язкою — на півклітинки), лінія міряє від точки кліку
+      const o = rulerShape !== 'line' && ui.snap && !e.altKey ? [half(bx), half(by)] : [bx, by]
+      setRuler({ shape: rulerShape, x1: o[0], y1: o[1], x2: bx, y2: by })
+      return
+    }
+    // Гравець (онлайн): рухає лише свого персонажа, а будь-яке інше місце «хапає» карту
+    if (canMove) {
+      const L = uid && canMove.has(uid) ? layers.find((x) => x.uid === uid) : null
+      if (L && !L.locked) {
+        setSel([uid])
+        g.current = { type: 'drag', sx: bx, sy: by, uids: [uid], base: { [uid]: [L.x, L.y] }, primary: L, moved: false }
+      } else g.current = { type: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y }
       return
     }
     // інструмент «Переміщення»
@@ -239,19 +280,12 @@ export default function Board({
   const selSet = new Set(sel)
   const dragSet = live?.type === 'drag' ? live.uids : null
   const emb = 168
-  const rl = ruler
-    ? (() => {
-        const dx = Math.abs(ruler.x2 - ruler.x1)
-        const dy = Math.abs(ruler.y2 - ruler.y1)
-        const cells = Math.round(Math.max(dx, dy))
-        return { cells, ft: cells * FT }
-      })()
-    : null
+  const rg = ruler ? rulerInfo(ruler) : null
 
   return (
     <div
       ref={vpRef}
-      className={`gm-vp tool-${tool}${panHeld ? ' pan' : ''}${live?.type === 'drag' && live.dx !== undefined ? ' dragging' : ''}`}
+      className={`gm-vp tool-${canMove && tool === 'move' ? 'hand' : tool}${panHeld ? ' pan' : ''}${live?.type === 'drag' && live.dx !== undefined ? ' dragging' : ''}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -295,7 +329,7 @@ export default function Board({
                 ox={inDrag ? live.dx : 0}
                 oy={inDrag ? live.dy : 0}
                 size={live?.type === 'resize' && live.uid === L.uid ? live.size : undefined}
-                single={sel.length === 1}
+                single={sel.length === 1 && !canMove}
                 onResizeDown={resizeDown}
                 z={i}
               />
@@ -303,18 +337,36 @@ export default function Board({
           })}
         </div>
 
-        {ruler && (
+        {rg && (
           <>
             <svg className="gm-ruler-svg" width={BOARD_W} height={BOARD_H} aria-hidden="true">
-              <line x1={ruler.x1 * CELL} y1={ruler.y1 * CELL} x2={ruler.x2 * CELL} y2={ruler.y2 * CELL} className="gm-rline" />
-              <circle cx={ruler.x1 * CELL} cy={ruler.y1 * CELL} r={5 / view.z + 2} className="gm-rdot" />
-              <circle cx={ruler.x2 * CELL} cy={ruler.y2 * CELL} r={5 / view.z + 2} className="gm-rdot" />
+              {rg.shape === 'line' ? (
+                <>
+                  <line x1={ruler.x1 * CELL} y1={ruler.y1 * CELL} x2={ruler.x2 * CELL} y2={ruler.y2 * CELL} className="gm-rline" />
+                  <circle cx={ruler.x1 * CELL} cy={ruler.y1 * CELL} r={5 / view.z + 2} className="gm-rdot" />
+                  <circle cx={ruler.x2 * CELL} cy={ruler.y2 * CELL} r={5 / view.z + 2} className="gm-rdot" />
+                </>
+              ) : (
+                rg.n > 0 && (
+                  <g className={`gm-rshape ${rg.shape}`}>
+                    {rg.shape === 'circle' && <circle cx={rg.ax * CELL} cy={rg.ay * CELL} r={rg.n * CELL} />}
+                    {rg.shape === 'square' && <rect x={rg.rect.x * CELL} y={rg.rect.y * CELL} width={rg.rect.w * CELL} height={rg.rect.h * CELL} />}
+                    {rg.shape === 'cone' && <polygon points={rg.pts.map(([x, y]) => `${x * CELL},${y * CELL}`).join(' ')} />}
+                    {rg.shape === 'circle' && <line x1={rg.ax * CELL} y1={rg.ay * CELL} x2={rg.ex * CELL} y2={rg.ey * CELL} className="gm-rrad" />}
+                    <circle cx={rg.ax * CELL} cy={rg.ay * CELL} r={4 / view.z + 2} className="gm-rdot" />
+                  </g>
+                )
+              )}
             </svg>
             <div
-              className="gm-rlabel"
-              style={{ left: ((ruler.x1 + ruler.x2) / 2) * CELL, top: ((ruler.y1 + ruler.y2) / 2) * CELL, transform: `translate(-50%, -135%) scale(${1 / view.z})` }}
+              className={`gm-rlabel ${rg.shape}`}
+              style={{
+                left: (rg.shape === 'line' ? (ruler.x1 + ruler.x2) / 2 : rg.ex) * CELL,
+                top: (rg.shape === 'line' ? (ruler.y1 + ruler.y2) / 2 : rg.ey) * CELL,
+                transform: `translate(-50%, -135%) scale(${1 / view.z})`,
+              }}
             >
-              {rl.cells} {t.opt.cells} · {rl.ft} {t.opt.ft}
+              {rulerText(ruler, t)}
             </div>
           </>
         )}

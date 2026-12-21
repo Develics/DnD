@@ -1,10 +1,21 @@
 import { lazy, Suspense, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence } from 'framer-motion'
+import { validCode } from './gmNet'
 
 // Вікно «Майстер гри» (арена, бестіарій, персонажі, автопідбір) вантажиться окремо — лише коли його відкривають
 const loadGm = () => import('./GameMaster')
 const GameMaster = lazy(loadGm)
+// Гравець заходить за посиланням ?room=КОД і одразу потрапляє у вікно гравця
+const GmPlayer = lazy(() => import('./GmPlayer'))
+const roomFromUrl = () => {
+  try {
+    const c = new URLSearchParams(window.location.search).get('room')
+    return validCode(c) ? c : null
+  } catch {
+    return null
+  }
+}
 
 const T = {
   uk: { name: 'Майстер гри', sub: 'Арена, монстри, карти локацій і автопідбір', loading: 'Завантаження…' },
@@ -19,6 +30,17 @@ const veil = {
 
 export default function GmLauncher({ l }) {
   const [open, setOpen] = useState(false)
+  const [room, setRoom] = useState(roomFromUrl)
+  const leave = () => {
+    setRoom(null)
+    try {
+      const u = new URL(window.location.href)
+      u.searchParams.delete('room')
+      window.history.replaceState(null, '', u.pathname + u.search + u.hash)
+    } catch {
+      // адресу не змінити — не страшно
+    }
+  }
   const t = T[l]
   return (
     <>
@@ -39,7 +61,12 @@ export default function GmLauncher({ l }) {
       </div>
       {createPortal(
         <AnimatePresence>
-          {open && (
+          {room && (
+            <Suspense key="gp" fallback={<div style={veil} role="status">{t.loading}</div>}>
+              <GmPlayer l={l} code={room} onClose={leave} />
+            </Suspense>
+          )}
+          {!room && open && (
             <Suspense key="gm" fallback={<div style={veil} role="status">{t.loading}</div>}>
               <GameMaster l={l} onClose={() => setOpen(false)} />
             </Suspense>
