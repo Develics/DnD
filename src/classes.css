@@ -100,3 +100,42 @@
 .cl-mini-cards .cl-feat { margin: 0; }
 .cl-mini-cards .cl-feat p { font-size: 1.05rem; }
 .cl-table.cl-mini td.cl-nw { white-space: nowrap; }
+
+/* Таблиця без комірок заклинань (Запечатана Душа, Первісний Звір, раси) */
+.cl-table.cl-free { min-width: 760px; }
+.cl-table.cl-free td.cl-nw { white-space: nowrap; color: var(--gold); }
+
+/* Духи й еволюції Первісного Звіра */
+.sp-top { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; }
+.cl-path.sp .sp-top h3 { color: var(--sp); }
+.sp-glyph { flex: none; font-size: 4.2rem; line-height: 1; color: var(--sp); text-shadow: 0 0 26px color-mix(in srgb, var(--sp) 65%, transparent); animation: sp-glow 3.6s ease-in-out infinite alternate; }
+@keyframes sp-glow { from { opacity: .8; } to { opacity: 1; text-shadow: 0 0 40px var(--sp); } }
+.sp .sp-gifts { margin: 14px 0 26px; padding: 14px 18px; border-left: 3px solid var(--sp); border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--sp) 9%, transparent); }
+.sp .sp-gifts p + p { margin-top: .5em; }
+.sp .cl-b { color: var(--sp); }
+.sp-stages { list-style: none; display: grid; gap: 34px; padding-left: 38px; position: relative; }
+.sp-stages::before { content: ''; position: absolute; left: 13px; top: 20px; bottom: 10px; width: 2px; background: linear-gradient(color-mix(in srgb, var(--sp) 25%, transparent), var(--sp)); }
+.sp-stage { position: relative; }
+.sp-stage::before { content: ''; position: absolute; left: -33px; top: 22px; width: 16px; height: 16px; border-radius: 50%; background: var(--night); border: 2px solid var(--sp); box-shadow: 0 0 14px color-mix(in srgb, var(--sp) 60%, transparent); }
+.sp-s3::before { background: var(--sp); }
+.sp-stage > header { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.sp-stage > header h4 { margin-top: 4px; font: 400 1.75rem 'Forum', serif; color: var(--parchment); line-height: 1.15; }
+.sp-stage > header .g-role { margin: 0; }
+.sp-seal { flex: none; display: grid; place-items: center; width: 74px; height: 74px; font-size: 2.3rem; line-height: 1; color: var(--sp); border: 1px solid var(--sp); border-radius: 12px; background: color-mix(in srgb, var(--sp) 10%, #0b0614); white-space: nowrap; }
+.sp-seal:not(:empty) { letter-spacing: -.02em; }
+.sp-s2 .sp-seal, .sp-s3 .sp-seal { font-size: 1.9rem; }
+.sp-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sp-form div { display: flex; gap: 8px; padding: 4px 14px; font-size: 1.05rem; background: #0f141c; border: 1px solid #263140; border-radius: 999px; }
+.sp-form dt { color: var(--sp); font-family: 'Forum', serif; }
+.sp .sp-lead { margin-bottom: 14px; color: var(--muted); font-style: italic; }
+.sp .cl-feat .cl-lv { color: var(--sp); border-color: color-mix(in srgb, var(--sp) 45%, transparent); }
+@media (max-width: 700px) {
+  .sp-stages { padding-left: 24px; }
+  .sp-stages::before { left: 7px; }
+  .sp-stage::before { left: -24px; top: 18px; width: 12px; height: 12px; }
+  .sp-seal { width: 56px; height: 56px; font-size: 1.6rem; }
+  .sp-s2 .sp-seal, .sp-s3 .sp-seal { font-size: 1.35rem; }
+  .sp-stage > header h4 { font-size: 1.35rem; }
+  .sp-glyph { font-size: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) { .sp-glyph { animation: none; } }

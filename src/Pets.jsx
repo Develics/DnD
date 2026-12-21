@@ -242,15 +242,3 @@ export default function Pets() {
     </section>
   )
 }
-
-// Поки що порожні вкладки: наповнимо, коли питомці будуть готові
-function Soon({ id }) {
-  const l = useLang()
-  return (
-    <section className="about" id={id}>
-      <h2>{UI[l][id]}</h2>
-      <p className="p-intro p-soon">{UI[l].soon}</p>
-    </section>
-  )
-}
-export const Races = () => <Soon id="races" />

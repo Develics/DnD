@@ -6,13 +6,15 @@ import { imageMap } from './assetMap'
 import { useDialog } from './useDialog'
 import { ModalTools } from './modalView'
 import { REALMS, STAGES, TRIALS, TRIAL_RULES, UI } from './cultivatorData'
-import { CLASSES } from './classRegistry'
+import { CLASSES, RACES } from './classRegistry'
 import { Ambient, ClassIntro } from './ClassFx'
 import './classes.css'
 
-// Картинки класів: src/assets/classes/<id>.* (cultivator, puppeteer, gamer)
-const files = import.meta.glob('./assets/classes/*', { eager: true, query: '?url', import: 'default' })
-const imgs = imageMap(files)
+// Картинки: src/assets/classes/<id>.* (cultivator, puppeteer, gamer, sealed-soul, primal-beast) і src/assets/races/<id>.* (ancient-vampire).
+// Поки своєї картинки немає, береться намальована заставка з src/assets/art/<id>.webp.
+const art = import.meta.glob('./assets/art/*', { eager: true, query: '?url', import: 'default' })
+const files = import.meta.glob(['./assets/classes/*', './assets/races/*'], { eager: true, query: '?url', import: 'default' })
+const imgs = { ...imageMap(art), ...imageMap(files) }
 
 const useLang = () => {
   const { i18n } = useTranslation()
@@ -33,7 +35,7 @@ function Overview({ l, cfg }) {
   return (
     <div className="cl-pane">
       {pic && (
-        <figure className="cl-pic cl-portrait s-rar rar-legendary" data-fx={cfg.fx} style={{ '--focus': cfg.focus }}>
+        <figure className="cl-pic cl-portrait s-rar rar-legendary" data-fx={cfg.fx} style={{ '--focus': cfg.focus, aspectRatio: cfg.ratio, width: cfg.ratio ? 'min(330px, 100%)' : undefined }}>
           <img src={pic} alt={cfg.meta[l].name} style={{ objectPosition: cfg.focus }} />
           <Ambient kind={cfg.fx} />
         </figure>
@@ -56,6 +58,40 @@ function Overview({ l, cfg }) {
 function Table({ l, cfg }) {
   const T = UI[l]
   const tb = cfg.table
+  const cell = (c, i) => (Array.isArray(c.values) ? c.values : c.values[l])[i]
+  // Без комірок заклинань: лише власні колонки класу чи раси
+  if (tb.cols)
+    return (
+      <div className="cl-pane">
+        <p className="cl-note">{tb.note[l]}</p>
+        <div className="cl-scroll" tabIndex={0}>
+          <table className="cl-table cl-free">
+            <thead>
+              <tr>
+                <th>{T.level}</th>
+                <th>{T.pb}</th>
+                {tb.cols.map((c) => (
+                  <th key={c.uk}>{c[l]}</th>
+                ))}
+                <th className="cl-left">{T.feats}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cfg.levels.map((r, ri) => (
+                <tr key={r.lv} className={tb.marks?.includes(r.lv) ? 'cl-new' : ''}>
+                  <td>{r.lv}</td>
+                  <td>+{r.pb}</td>
+                  {tb.cols.map((c) => (
+                    <td key={c.uk} className="cl-nw">{cell(c, ri)}</td>
+                  ))}
+                  <td className="cl-left cl-fe">{r.feats[l]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )
   return (
     <div className="cl-pane">
       <p className="cl-note">
@@ -253,10 +289,10 @@ function Paths({ l, cfg }) {
 }
 
 // Універсальні блоки для додаткових вкладок класу: text, cards, table
-function Blocks({ l, cfg }) {
+function Blocks({ l, cfg, tab }) {
   return (
     <div className="cl-pane">
-      {cfg.blocks[l].map((b, i) => (
+      {(cfg.blocksBy?.[tab] || cfg.blocks)[l].map((b, i) => (
         <section className="cl-block" key={i}>
           <h4 className="cl-bt">{b.title}</h4>
           {b.type === 'text' && b.paras.map((t, j) => <Rich key={j} text={t} />)}
@@ -268,7 +304,7 @@ function Blocks({ l, cfg }) {
                     <span className="cl-lv">{tag}</span>
                     <h4>{name}</h4>
                   </header>
-                  <p>{text}</p>
+                  <Rich text={text} />
                 </article>
               ))}
             </div>
@@ -304,9 +340,79 @@ function Blocks({ l, cfg }) {
   )
 }
 
-const PANES = { overview: Overview, table: Table, features: Features, ranks: Ranks, trials: Trials, paths: Paths, blocks: Blocks }
+// Духи Первісного Звіра: вибір духа, його Дар і Подих, далі три етапи еволюції
+function Spirits({ l, cfg }) {
+  const T = UI[l]
+  const [id, setId] = useState(cfg.spirits[0].id)
+  const s = cfg.spirits.find((x) => x.id === id)
+  const d = s[l]
+  return (
+    <div className="cl-pane">
+      <div className="cl-picks" role="tablist" aria-label={cfg.meta[l].name}>
+        {cfg.spirits.map((x) => (
+          <button key={x.id} role="tab" aria-selected={x.id === id} className={x.id === id ? 'on' : ''} onClick={() => setId(x.id)}>
+            <span className="cl-sym">{x.symbol}</span>
+            <span>{x[l].name}</span>
+          </button>
+        ))}
+      </div>
+      <div className="cl-path sp" key={id} style={{ '--sp': s.color }}>
+        <header className="sp-top">
+          <span className="sp-glyph" aria-hidden="true">{s.symbol}</span>
+          <div>
+            <h3>{d.name}</h3>
+            <p className="g-role">{d.tag}</p>
+          </div>
+        </header>
+        <p>{d.intro}</p>
+        <div className="sp-gifts">
+          <Rich text={d.gift} />
+          <Rich text={d.breath} />
+        </div>
+        <ol className="sp-stages">
+          {s.stages.map((st, i) => {
+            const e = st[l]
+            return (
+              <li key={i} className={`sp-stage sp-s${i + 1}`}>
+                <header>
+                  <span className="sp-seal" aria-hidden="true">{st.symbol}</span>
+                  <div>
+                    <span className="cl-lv">{cfg.stageLabel[l](i + 1)}</span>
+                    <h4>{e.name}</h4>
+                    <p className="g-role">{e.tag}</p>
+                  </div>
+                </header>
+                <dl className="sp-form">
+                  {e.form.map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="sp-lead">{e.intro}</p>
+                {e.feats.map(([lv, name, text]) => (
+                  <article className="cl-feat" key={name}>
+                    <header>
+                      <span className="cl-lv">{T.lvl(lv)}</span>
+                      <h4>{name}</h4>
+                    </header>
+                    <Rich text={text} />
+                  </article>
+                ))}
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+    </div>
+  )
+}
 
-export default function Classes() {
+const PANES = { spirits: Spirits, overview: Overview, table: Table, features: Features, ranks: Ranks, trials: Trials, paths: Paths, blocks: Blocks }
+
+// Розділ сайту з картками й великим вікном: спільний для класів і рас
+function Codex({ id, title, more, items }) {
   const l = useLang()
   const T = UI[l]
   const [openId, setOpenId] = useState(null)
@@ -327,17 +433,17 @@ export default function Classes() {
     if (bodyRef.current) bodyRef.current.scrollTop = 0
   }, [tab, openId])
 
-  const cfg = CLASSES.find((c) => c.meta.id === openId)
+  const cfg = items.find((c) => c.meta.id === openId)
   const tabDef = cfg ? cfg.tabs.find(([k]) => k === tab) || cfg.tabs[0] : null
   const Pane = tabDef ? PANES[tabDef[1]] : null
   const img = cfg ? imgs[cfg.meta.image] : null
 
   return (
-    <section className="about showcase" id="classes">
-      <h2>{T.title}</h2>
+    <section className="about showcase" id={id}>
+      <h2>{title[l]}</h2>
 
       <div className="s-grid cl-grid">
-        {CLASSES.map((c) => (
+        {items.map((c) => (
           <button
             key={c.meta.id}
             className="s-card s-item s-rar rar-legendary cl-card cl-pic"
@@ -358,7 +464,7 @@ export default function Classes() {
           </button>
         ))}
       </div>
-      <p className="cl-more">{T.more}</p>
+      <p className="cl-more">{more[l]}</p>
 
       {createPortal(
         <AnimatePresence>
@@ -396,7 +502,7 @@ export default function Classes() {
                   ))}
                 </div>
                 <div className="cl-body" ref={bodyRef}>
-                  <Pane key={`${cfg.meta.id}-${tabDef[0]}`} l={l} cfg={cfg} />
+                  <Pane key={`${cfg.meta.id}-${tabDef[0]}`} l={l} cfg={cfg} tab={tabDef[0]} />
                 </div>
               </motion.div>
               <ClassIntro kind={cfg.fx} />
@@ -407,4 +513,12 @@ export default function Classes() {
       )}
     </section>
   )
+}
+
+export default function Classes() {
+  return <Codex id="classes" items={CLASSES} title={{ uk: UI.uk.title, ru: UI.ru.title }} more={{ uk: UI.uk.more, ru: UI.ru.more }} />
+}
+
+export function Races() {
+  return <Codex id="races" items={RACES} title={{ uk: 'Раси', ru: 'Расы' }} more={{ uk: 'Інші раси з’являться пізніше.', ru: 'Другие расы появятся позже.' }} />
 }

@@ -1,10 +1,14 @@
-// Реєстр класів: усе, що потрібно вікну «Класи» (Classes.jsx), зібрано в один об’єкт на клас.
+// Реєстр класів і рас: усе, що потрібно вікну (Classes.jsx), зібрано в один об’єкт на клас або расу.
 import * as cult from './cultivatorData'
 import { PATHS as CULT_PATHS } from './cultivatorPaths'
 import * as pup from './puppeteerData'
 import { PATHS as PUP_PATHS } from './puppeteerPaths'
 import * as gam from './gamerData'
 import { PATHS as GAM_PATHS } from './gamerPaths'
+import * as soul from './sealedSoulData'
+import * as beast from './primalBeastData'
+import { SPIRITS } from './primalSpirits'
+import * as vamp from './ancientVampireData'
 
 const T = (uk, ru) => ({ uk, ru })
 
@@ -75,5 +79,68 @@ export const CLASSES = [
     blocks: gam.TAB.blocks,
     focus: '50% 14%',
     fx: 'cards',
+  },
+  {
+    meta: soul.CLASS,
+    intro: soul.INTRO,
+    basics: soul.BASICS,
+    levels: soul.LEVELS,
+    features: soul.FEATURES,
+    table: {
+      cols: soul.COLS,
+      marks: [12, 18],
+      note: T(
+        'Комірок заклинань немає. Відлуння — кількість атак і кістка шкоди; Дар — бонус, який отримує носій; Написи — скільки заклинань ви можете кинути по одному разу на день. Заряди всіх вмінь зібрані на вкладці «Заряди й пара».',
+        'Ячеек заклинаний нет. Отзвук — количество атак и кость урона; Дар — бонус, который получает носитель; Надписи — сколько заклинаний вы можете прочитать по одному разу в день. Заряды всех умений собраны на вкладке «Заряды и пара».'
+      ),
+    },
+    tabs: [OVERVIEW, TABLE, FEATS, ['forms', 'blocks', soul.FORMS_TAB.label], ['pair', 'blocks', soul.PAIR_TAB.label]],
+    blocksBy: { forms: soul.FORMS_TAB.blocks, pair: soul.PAIR_TAB.blocks },
+    focus: '12% 50%',
+    ratio: '1 / 1',
+    fx: 'soul',
+  },
+  {
+    meta: beast.CLASS,
+    intro: beast.INTRO,
+    basics: beast.BASICS,
+    levels: beast.LEVELS,
+    features: beast.FEATURES,
+    spirits: SPIRITS,
+    stageLabel: { uk: (n) => ['I етап · 3–9 рівні', 'II етап · 10–16 рівні', 'III етап · 17–20 рівні'][n - 1], ru: (n) => ['I этап · 3–9 уровни', 'II этап · 10–16 уровни', 'III этап · 17–20 уровни'][n - 1] },
+    table: {
+      cols: beast.COLS,
+      marks: [3, 10, 17],
+      note: T(
+        'Перлини — заряди, що повертаються після короткого відпочинку. Лініями позначено рівні, на яких Дух еволюціонує.',
+        'Жемчужины — заряды, которые возвращаются после короткого отдыха. Линиями отмечены уровни, на которых Дух эволюционирует.'
+      ),
+    },
+    tabs: [OVERVIEW, TABLE, FEATS, ['spirits', 'spirits', T('Духи й еволюції', 'Духи и эволюции')], ['human', 'blocks', beast.HUMAN_TAB.label]],
+    blocksBy: { human: beast.HUMAN_TAB.blocks },
+    focus: '50% 22%',
+    fx: 'beast',
+  },
+]
+
+export const RACES = [
+  {
+    meta: vamp.RACE,
+    intro: vamp.INTRO,
+    basics: vamp.BASICS,
+    levels: vamp.LEVELS,
+    features: vamp.FEATURES,
+    table: {
+      cols: vamp.COLS,
+      marks: [3, 7, 11, 15, 20],
+      note: T(
+        'Рівень — це рівень персонажа, а не класу. Кров — запас, з якого оплачуються всі сили раси. Лініями позначено нові перетворення.',
+        'Уровень — это уровень персонажа, а не класса. Кровь — запас, из которого оплачиваются все силы расы. Линиями отмечены новые превращения.'
+      ),
+    },
+    tabs: [OVERVIEW, TABLE, FEATS, ['blood', 'blocks', vamp.BLOOD_TAB.label], ['shapes', 'blocks', vamp.SHAPES_TAB.label]],
+    blocksBy: { blood: vamp.BLOOD_TAB.blocks, shapes: vamp.SHAPES_TAB.blocks },
+    focus: '70% 0%',
+    fx: 'blood',
   },
 ]

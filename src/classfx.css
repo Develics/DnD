@@ -52,6 +52,19 @@
 .cl-amb-strings i::after { content: ''; position: absolute; bottom: -3px; left: -2px; width: 5px; height: 5px; border-radius: 50%; background: #e3b85a; }
 @keyframes cl-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
 
+/* Душа: блакитні язички полум’я; Звір: вогники чотирьох духів; Кров: краплі, що піднімаються вгору */
+.cl-pic[data-fx='soul'] img { animation: cl-breathe 8s ease-in-out infinite alternate, cl-aura 2.8s ease-in-out infinite alternate; }
+.cl-pic[data-fx='beast'] img { animation: cl-breathe 9s ease-in-out infinite alternate, cl-aura 5s ease-in-out infinite alternate; }
+.cl-pic[data-fx='blood'] img { animation: cl-breathe 6s ease-in-out infinite alternate, cl-aura 1.9s ease-in-out infinite alternate; }
+.cl-amb-soul i, .cl-amb-beast i, .cl-amb-blood i { left: var(--x); bottom: -6%; width: var(--s); height: var(--s); opacity: 0; animation: cl-rise var(--t) linear var(--d) infinite; }
+.cl-amb-soul i { height: calc(var(--s) * 1.8); border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: radial-gradient(ellipse at 50% 75%, #fff 0%, #ffc562 40%, #ff7a1f00 75%); }
+.cl-amb-soul i:nth-child(even) { background: radial-gradient(ellipse at 50% 75%, #fff 0%, #c08bff 40%, #6a3fff00 75%); }
+.cl-amb-beast i { border-radius: 50%; background: radial-gradient(circle, #fff 0%, #8fe6ff 35%, #3aa8d800 72%); }
+.cl-amb-beast i:nth-child(4n + 2) { background: radial-gradient(circle, #fff 0%, #ffb35c 35%, #ff6a1f00 72%); }
+.cl-amb-beast i:nth-child(4n + 3) { background: radial-gradient(circle, #fff 0%, #dca8ff 35%, #8a3fe000 72%); }
+.cl-amb-beast i:nth-child(4n) { background: radial-gradient(circle, #fff 0%, #b4f08a 35%, #4aa83a00 72%); }
+.cl-amb-blood i { width: calc(var(--s) * .55); height: calc(var(--s) * .55); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9d8a, #c21424 45%, #4a0410); }
+
 /* Аватар у шапці вікна */
 .cl-avatar { animation: cl-avatar-in .9s cubic-bezier(.2, .9, .3, 1.25) both, cl-ring 3.4s ease-out 1s infinite; }
 @keyframes cl-avatar-in { from { transform: scale(.3) rotate(-140deg); opacity: 0; } to { transform: none; opacity: 1; } }

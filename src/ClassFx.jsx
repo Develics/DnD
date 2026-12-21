@@ -1,12 +1,14 @@
 import SceneCanvas from './SceneCanvas'
 import { clamp, easeIn, easeOut, glowSprite, jag, lerp, rng, rr } from './fxKit'
+import { beastScene, bloodScene, soulScene } from './classScenesNew'
 import './classfx.css'
 
 /* Ефекти класів.
    ClassIntro: коротка сцена на весь екран, що грає один раз при відкритті класу (canvas, ~4 с):
      cards   — Майстер ігор: карти падають, лягають і здуваються геть;
      qi      — Культиватор: формація з тригамами, потік Ци й небесні блискавки;
-     strings — Лялькар: нитки спускаються, на контролері танцює маріонетка й підіймається вгору.
+     strings — Лялькар: нитки спускаються, на контролері танцює маріонетка й підіймається вгору;
+     soul, beast, blood — Запечатана Душа, Первісний Звір, Древній Вампір (classScenesNew.js).
    Ambient: дрібні CSS-частинки поверх картинки (на картці та в портреті). */
 
 /* ───────────── Карти ───────────── */
@@ -514,14 +516,14 @@ function stringsScene(W, H) {
   }
 }
 
-const SCENES = { cards: cardsScene, qi: qiScene, strings: stringsScene }
+const SCENES = { cards: cardsScene, qi: qiScene, strings: stringsScene, soul: soulScene, beast: beastScene, blood: bloodScene }
 
 export function ClassIntro({ kind }) {
   return <SceneCanvas make={SCENES[kind]} />
 }
 
 /* Дрібні частинки поверх картинки (CSS) */
-const AMB = { qi: 10, cards: 5, strings: 7 }
+const AMB = { qi: 10, cards: 5, strings: 7, soul: 9, beast: 10, blood: 9 }
 export function Ambient({ kind }) {
   const n = AMB[kind] || 0
   const R = rng(kind.length * 97 + n)

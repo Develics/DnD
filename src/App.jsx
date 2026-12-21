@@ -6,8 +6,8 @@ import Gods from './Gods'
 import DiceTray from './DiceTray'
 import { newGods } from './godsData'
 import { Artifacts, Weapons, Worlds } from './Showcase'
-import Pets, { Races } from './Pets'
-import Classes from './Classes'
+import Pets from './Pets'
+import Classes, { Races } from './Classes'
 
 const LANGS = [
   ['uk', 'UA'],

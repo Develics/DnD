@@ -28,5 +28,5 @@ html[data-mv-z] :is(.g-modal .g-body, .cl-modal .cl-head, .cl-modal .cl-tabs, .c
   html[data-mv-big] .w-char { width: min(1300px, 100%); max-height: calc(100dvh - 44px); }
   .g-modal, .w-modal { transition: width .3s ease, height .3s ease; }
 }
-@media (max-width: 700px) { .mv-size { display: none; } .mv-tools { right: 56px; } .w-char-text h3 { padding-right: 36px; } }
+@media (max-width: 700px) { .mv-tools .mv-size { display: none; } .mv-tools { right: 56px; } .w-char-text h3 { padding-right: 36px; } }
 @media (prefers-reduced-motion: reduce) { .g-modal, .w-modal { transition: none; } }
