@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { ALIAS, MONSTERS } from './monstersData'
 import { imageMap } from './assetMap'
 import { BOARD_W, BOARD_H, CELL, COLS, ROWS } from './gmData'
+import { cleanDraws } from './gmDraw'
 
 const load = (files) => imageMap(files)
 export const worldImgs = load(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' }))
@@ -140,6 +141,7 @@ export const DEFAULT_UI = {
   world: 'sun', autoSrc: 'map', lvl: 3, players: 4, diff: 'hard',
   panels: { nav: true, auto: true, music: false, dock: true },
   dockTab: 'layers', libTab: 'chars',
+  pdraw: true, // чи можуть гравці малювати олівцем
 }
 
 const readJson = (key) => {
@@ -198,7 +200,7 @@ export function sanitizeScene(sceneIn, world = 'sun') {
   const sc = sceneIn && typeof sceneIn === 'object' ? sceneIn : {}
   const layers = []
   for (const x of Array.isArray(sc.layers) ? sc.layers : []) {
-    if (!x || typeof x !== 'object' || (x.kind !== 'char' && x.kind !== 'mon' && x.kind !== 'mark')) continue
+    if (!x || typeof x !== 'object' || !['char', 'mon', 'npc', 'mark'].includes(x.kind)) continue
     const ref = x.kind === 'mon' && ALIAS[x.ref] ? ALIAS[x.ref] : String(x.ref ?? '')
     layers.push({
       uid: typeof x.uid === 'string' && x.uid ? x.uid : uid(),
@@ -226,6 +228,7 @@ export function readStore() {
   delete ui.zone
   return {
     scenes: { sun: sc('sun'), sphere: sc('sphere') },
+    draws: cleanDraws(d?.draws),
     lib: {
       uploaded: Array.isArray(libIn.uploaded) ? libIn.uploaded : [],
       pics: libIn.pics && typeof libIn.pics === 'object' && !Array.isArray(libIn.pics) ? libIn.pics : {},

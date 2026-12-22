@@ -5,10 +5,13 @@ import { Zone, SunEmblem, WeaveEmblem } from './gmArt'
 import { Face } from './gmShared'
 import { BOARD_W, BOARD_H, CELL, COLS, ROWS, FT, clamp } from './gmData'
 import { zoomAt } from './gmPanels'
+import { Strokes, hitStrokes, pt, simplify, strokePath } from './gmDraw'
 
 // Верхній лівий кут токена лягає на лінії сітки (центр — для непарних розмірів посередині клітинки)
 const snapC = (v, size, on) => (on ? Math.round(v - size / 2) + size / 2 : v)
 const half = (v) => Math.round(v * 2) / 2
+const NONE = []
+const YES = () => true
 
 // Лінійка й фігури атаки в клітинках: лінія (відстань), конус, квадрат, коло. Довжина округлюється до клітинки (1 кл. = 5 фт).
 // Конус: його ширина на дальньому краї дорівнює довжині (правило D&D 5e). Квадрат тягнеться від кута, коло — від центру.
@@ -101,6 +104,7 @@ export const Rulers = memo(function Rulers({ view, vp }) {
 export default function Board({
   scene, world, view, setView, vp, onSize, vpRef, tool, panHeld, sel, setSel, ui, infoOf, t, ready,
   onMoveLayers, onResize, onAddMark, onErase, onDropItem, ruler, setRuler, rulerShape, curRef, canMove,
+  strokes = NONE, pen, onStroke, onRub, canRub = YES,
 }) {
   const boardRef = useRef(null)
   const g = useRef(null)
@@ -111,6 +115,9 @@ export default function Board({
     setLiveState(v)
   }
   const { layers } = scene
+  // олівець: поточна лінія малюється напряму в SVG, без перемальовування всього вікна
+  const penRef = useRef(null)
+  const [gone, setGone] = useState(null) // лінії, які гумка вже зачепила
 
   // розмір вікна перегляду
   useEffect(() => {
@@ -142,6 +149,18 @@ export default function Board({
   }
   const capture = (e) => vpRef.current.setPointerCapture?.(e.pointerId)
 
+  const drawLive = () => penRef.current?.setAttribute('d', g.current?.type === 'pen' ? strokePath(g.current.p) : '')
+  const rub = (bx, by) => {
+    const G = g.current
+    const ids = hitStrokes(strokes.filter((s) => !G.ids.has(s.id) && canRub(s)), G.x, G.y, bx, by, 9 / view.z / CELL)
+    G.x = bx
+    G.y = by
+    if (ids.length) {
+      ids.forEach((id) => G.ids.add(id))
+      setGone(new Set(G.ids))
+    }
+  }
+
   const down = (e) => {
     if (e.button === 1 || (e.button === 0 && (tool === 'hand' || panHeld))) {
       capture(e)
@@ -149,10 +168,24 @@ export default function Board({
       e.preventDefault()
       return
     }
-    if (e.button !== 0) return
+    if (g.current?.type === 'pen' || g.current?.type === 'rub') return // другий палець не заважає малювати
     const uid = e.target.closest?.('[data-uid]')?.dataset.uid
     const [bx, by] = toBoard(e.clientX, e.clientY)
+    // гумка: інструмент «Гумка», права кнопка з олівцем або «Ластик» повз токени
+    if ((e.button === 0 && (tool === 'rub' || (tool === 'erase' && !uid))) || (e.button === 2 && tool === 'pen')) {
+      capture(e)
+      g.current = { type: 'rub', x: bx, y: by, ids: new Set() }
+      rub(bx, by)
+      return
+    }
+    if (e.button !== 0) return
     capture(e)
+    if (tool === 'pen') {
+      if (bx < 0 || by < 0 || bx > COLS || by > ROWS) return
+      g.current = { type: 'pen', p: pt(bx, by) }
+      drawLive()
+      return
+    }
     if (tool === 'zoom') {
       const r = vpRef.current.getBoundingClientRect()
       setView((v) => zoomAt(v, vp, e.altKey ? 1 / 1.6 : 1.6, e.clientX - r.left, e.clientY - r.top), true)
@@ -211,7 +244,17 @@ export default function Board({
     if (curRef.current) curRef.current.textContent = bx >= 0 && bx <= COLS && by >= 0 && by <= ROWS ? `${Math.floor(bx) + 1} : ${Math.floor(by) + 1}` : '—'
     const G = g.current
     if (!G) return
-    if (G.type === 'pan') {
+    if (G.type === 'pen') {
+      const evs = e.nativeEvent.getCoalescedEvents?.() || []
+      for (const q of evs.length ? evs : [e]) {
+        const [x, y] = pt(...toBoard(q.clientX, q.clientY))
+        const n = G.p.length
+        if (Math.hypot(x - G.p[n - 2], y - G.p[n - 1]) >= 4) G.p.push(x, y)
+      }
+      drawLive()
+    } else if (G.type === 'rub') {
+      rub(bx, by)
+    } else if (G.type === 'pan') {
       setView((v) => ({ ...v, x: G.vx + e.clientX - G.sx, y: G.vy + e.clientY - G.sy }), true)
     } else if (G.type === 'drag') {
       let dx = bx - G.sx
@@ -240,6 +283,13 @@ export default function Board({
     vpRef.current.releasePointerCapture?.(e.pointerId)
     const L = liveRef.current
     if (!G) return
+    if (G.type === 'pen') {
+      onStroke(simplify(G.p))
+      drawLive()
+    } else if (G.type === 'rub') {
+      if (G.ids.size) onRub([...G.ids])
+      setGone(null)
+    }
     if (G.type === 'drag' && G.moved && L?.type === 'drag') {
       onMoveLayers(G.uids.map((uid) => ({ uid, x: clamp(G.base[uid][0] + L.dx, 0, COLS), y: clamp(G.base[uid][1] + L.dy, 0, ROWS) })))
     } else if (G.type === 'resize' && L?.type === 'resize') {
@@ -313,6 +363,11 @@ export default function Board({
         )}
 
         <div className="gm-grid" />
+
+        <svg className="gm-draw" width={BOARD_W} height={BOARD_H} aria-hidden="true">
+          <Strokes list={strokes} gone={gone} />
+          {tool === 'pen' && <path ref={penRef} stroke={pen.c} strokeWidth={pen.w} />}
+        </svg>
 
         <div className="gm-tokens">
           {layers.map((L, i) => {

@@ -7,6 +7,9 @@ import { useDialog } from './useDialog'
 import { ModalTools } from './modalView'
 import { imageMap } from './assetMap'
 import NineSunsMap from './NineSunsMap'
+import { MAP_W, MAP_H } from './mapSprites'
+import { CITIES } from './citiesData'
+import { CityPin, CityRail, CityWindow, PersonWindow } from './Cities'
 import './world.css'
 
 // Карта світу: src/assets/worlds/nine-suns-map.*  ·  портрети: src/assets/characters/<id>.*
@@ -14,6 +17,7 @@ const load = (files) => imageMap(files)
 const worldImgs = load(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' }))
 const charImgs = load(import.meta.glob('./assets/characters/*', { eager: true, query: '?url', import: 'default' }))
 const mapSrc = worldImgs['nine-suns-map']
+const cities = CITIES.filter((c) => c.world === 'sun')
 
 // mode: null | 'world'
 export default function NineSuns({ mode, setMode }) {
@@ -22,12 +26,19 @@ export default function NineSuns({ mode, setMode }) {
   const t = nsUi[l]
   const [char, setChar] = useState(null)
   const [zoom, setZoom] = useState(false)
+  const [cityId, setCityId] = useState(null) // відкрите місто
+  const [who, setWho] = useState(null) // відкритий житель
+  const [hot, setHot] = useState(null) // місто під курсором: світиться і в списку, і на карті
+  const city = cities.find((c) => c.id === cityId)
   const worldRef = useRef(null)
   const charRef = useRef(null)
   useDialog(worldRef, mode === 'world')
   useDialog(charRef, !!char)
 
   const close = () => {
+    setWho(null)
+    setCityId(null)
+    setHot(null)
     setChar(null)
     setZoom(false)
     setMode(null)
@@ -38,7 +49,9 @@ export default function NineSuns({ mode, setMode }) {
     if (!mode) return
     const onKey = (e) => {
       if (e.key !== 'Escape') return
-      if (char) setChar(null)
+      if (who) setWho(null)
+      else if (cityId) setCityId(null)
+      else if (char) setChar(null)
       else {
         setZoom(false)
         setMode(null)
@@ -48,7 +61,7 @@ export default function NineSuns({ mode, setMode }) {
     return () => {
       document.removeEventListener('keydown', onKey)
     }
-  }, [mode, char, setMode])
+  }, [mode, char, cityId, who, setMode])
 
   const c = char ? char[l] : null
 
@@ -67,7 +80,7 @@ export default function NineSuns({ mode, setMode }) {
             <motion.div
               ref={worldRef}
               tabIndex={-1}
-              className="w-modal"
+              className="w-modal atlas"
               role="dialog"
               aria-modal="true"
               aria-label={t.title}
@@ -84,8 +97,15 @@ export default function NineSuns({ mode, setMode }) {
                 <p className="w-tag">{t.tagline}</p>
 
                 {mapSrc && (
-                  <div className={`w-map${zoom ? ' zoom' : ''}`} onClick={() => setZoom((z) => !z)} title={t.mapHint}>
-                    <NineSunsMap alt={t.title} />
+                  <div className="w-atlas">
+                    <div className={`w-map${zoom ? ' zoom' : ''}`} onClick={() => setZoom((z) => !z)} title={t.mapHint}>
+                      <NineSunsMap alt={t.title}>
+                        {cities.map((c) => (
+                          <CityPin key={c.id} city={c} l={l} hot={hot === c.id} onOpen={setCityId} onHot={setHot} W={MAP_W} H={MAP_H} />
+                        ))}
+                      </NineSunsMap>
+                    </div>
+                    <CityRail cities={cities} l={l} hot={hot} onOpen={setCityId} onHot={setHot} />
                   </div>
                 )}
 
@@ -165,6 +185,9 @@ export default function NineSuns({ mode, setMode }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <AnimatePresence>{city && <CityWindow key={city.id} city={city} l={l} onClose={() => setCityId(null)} onPerson={setWho} />}</AnimatePresence>
+      <AnimatePresence>{city && who && <PersonWindow key="who" city={city} id={who} l={l} onClose={() => setWho(null)} onGo={setWho} />}</AnimatePresence>
     </>,
     document.body
   )

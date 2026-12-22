@@ -5,10 +5,12 @@ import { characters, nsUi } from './nineSunsData'
 import { ALIAS, monUi, suUrl, TYPE_COLOR } from './monstersData'
 import { useDialog } from './useDialog'
 import { gmUi, BOARD_W, BOARD_H, COLS, ROWS, clamp } from './gmData'
-import { BASE, FILE_MONSTERS, charImgs, Face } from './gmShared'
+import { BASE, FILE_MONSTERS, charImgs, Face, uid } from './gmShared'
 import { SunEmblem, WeaveEmblem } from './gmArt'
 import Board, { rulerText } from './gmBoard'
 import { zoomAt } from './gmPanels'
+import { npcInfo } from './gmCities'
+import { PEN_SIZES, PenOptions, colorFor } from './gmDraw'
 import { cleanName, joinRoom } from './gmNet'
 import './gamemaster.css'
 
@@ -54,6 +56,13 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
   const [shape, setShape] = useState('line')
   const [ruler, setRuler] = useState(null)
   const [snapOn, setSnapOn] = useState(true)
+  // олівець: dr — малюнки від Майстра, own — мої лінії, які він ще не підтвердив, cut — стерті мною, поки не прийшла відповідь
+  const [pen, setPen] = useState(() => ({ c: colorFor(readMe().pid), w: PEN_SIZES[1] }))
+  const [dr, setDr] = useState({ k: '', v: -1, list: [] })
+  const [own, setOwn] = useState([])
+  const [cut, setCut] = useState(EMPTY)
+  const drRef = useRef(dr)
+  const askT = useRef(0)
   const [view, setViewRaw] = useState({ z: 0.6, x: 20, y: 20 })
   const [vp, setVp] = useState({ w: 800, h: 500 })
   const vpRef = useRef(null)
@@ -69,6 +78,18 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
   // ───── зв’язок із Майстром ─────
   useEffect(() => {
     if (!named) return
+    // пропустили зміну малюнків (зв’язок моргнув) — просимо все заново
+    const askDraw = (wait) => {
+      clearTimeout(askT.current)
+      askT.current = setTimeout(() => room.send({ t: 'redraw' }), wait)
+    }
+    const setDraw = (n) => {
+      drRef.current = n
+      setDr(n)
+      const ids = new Set(n.list.map((s) => s.id))
+      setOwn((o) => o.filter((s) => s.k === n.k && !ids.has(s.id)))
+      setCut((c) => (c.size ? new Set([...c].filter((id) => ids.has(id))) : c))
+    }
     const room = joinRoom(code, meRef.current.pid, broker, {
       onState: (st, why) => {
         setConn({ st, why: why || '' })
@@ -79,6 +100,8 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
         if (d.t === 'state' && Array.isArray(d.layers)) {
           if (d.lib) setLib(d.lib)
           setSnap(d)
+          if (d.dv === drRef.current.v) clearTimeout(askT.current)
+          else askDraw(900)
           // власні, ще не підтверджені ходи тримаємо, поки Майстер не підтвердить їх (або 2,5 с)
           setPend((o) => {
             const n = {}
@@ -89,6 +112,14 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
             }
             return n
           })
+        } else if (d.t === 'draw') {
+          const cur = drRef.current
+          if (Array.isArray(d.full)) setDraw({ k: d.k, v: d.v, list: d.full })
+          else if (d.from === cur.v && d.k === cur.k) {
+            const del = new Set(d.del)
+            setDraw({ k: d.k, v: d.v, list: [...cur.list.filter((s) => !del.has(s.id)), ...d.add] })
+          } else return askDraw(100)
+          clearTimeout(askT.current)
         } else if (d.t === 'kick' || d.t === 'full') {
           setGone(d.t === 'kick' ? 'kicked' : 'full')
           room.close()
@@ -97,6 +128,7 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
     })
     link.current = room
     return () => {
+      clearTimeout(askT.current)
       room.close()
       link.current = null
     }
@@ -129,6 +161,7 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
         const c = byChar.get(L.ref)
         return c ? { name: c[l].name, src: c.src, emoji: c.symbol, ring: '#d9a441', tc: '#d9a441' } : null
       }
+      if (L.kind === 'npc') return npcInfo(L.ref, l)
       if (L.kind === 'mark') return { name: L.name || t.layerKinds.mark, emoji: L.icon || '📍', ring: L.color || '#e5483a', tc: L.color || '#e5483a' }
       const m = byId.get(ALIAS[L.ref] || L.ref)
       return m ? { name: m.name[l], src: m.src, emoji: m.emoji || '👾', img: lib.net ? m.img : null, url: m.custom ? null : suUrl(m), ring: '#c4473a', tc: m.custom ? '#d9a441' : TYPE_COLOR[m.type] } : null
@@ -157,6 +190,29 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
     [myRef, world]
   )
 
+  // ───── олівець ─────
+  const canDraw = snap?.cfg?.draw !== false
+  const act = !canDraw && (tool === 'pen' || tool === 'rub') ? 'move' : tool
+  const strokes = useMemo(() => [...dr.list.filter((s) => !cut.has(s.id)), ...own.filter((s) => s.k === dr.k)], [dr, own, cut])
+  const isMine = (s) => s.by === me.pid
+  const myStrokes = strokes.filter(isMine)
+  const onStroke = (pts) => {
+    if (!link.current || conn.st !== 'online') return
+    const s = { id: uid(), by: me.pid, ...pen, p: pts, k: dr.k }
+    setOwn((o) => [...o, s])
+    link.current.send({ t: 'draw', k: dr.k, s: { id: s.id, c: s.c, w: s.w, p: s.p } })
+    // якщо Майстер так і не підтвердив лінію, прибираємо її, щоб екрани не розходились
+    setTimeout(() => setOwn((o) => o.filter((q) => q.id !== s.id)), 8000)
+  }
+  const erase = (ids) => {
+    if (!ids.length) return
+    setCut((c) => new Set([...c, ...ids]))
+    setOwn((o) => o.filter((s) => !ids.includes(s.id)))
+    link.current?.send({ t: 'undraw', k: dr.k, ids })
+    setTimeout(() => setCut((c) => new Set([...c].filter((id) => !ids.includes(id)))), 8000)
+  }
+  const undoMine = () => erase(myStrokes.slice(-1).map((s) => s.id))
+
   // ───── полотно ─────
   const setView = useCallback((v, user) => {
     if (user) auto.current = false
@@ -180,11 +236,22 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape' && !/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '')) onClose()
+      if (/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '') && e.target.type !== 'checkbox') return
+      if (e.key === 'Escape') onClose()
+      else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
+        e.preventDefault()
+        undoMine()
+      } else if (!e.ctrlKey && !e.metaKey) {
+        const k = { KeyV: 'move', KeyB: 'pen', KeyE: 'rub', KeyU: 'ruler' }[e.code]
+        if (k) {
+          setTool(k)
+          setRuler(null)
+        }
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  })
 
   const status = gone ? (gone === 'full' ? p.full : p.kicked) : conn.st === 'online' ? (snap ? p.online : p.wait) : conn.why === 'nohost' ? p.nohost : conn.why === 'network' ? p.noServer : conn.st === 'connecting' ? p.connecting : p.offline
   const live = !gone && conn.st === 'online'
@@ -215,13 +282,23 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
 
       <div className="gm-options">
         <span className="gm-shapes" role="group" aria-label={t.tools.ruler}>
-          <button className={tool === 'move' ? 'on' : ''} onClick={() => { setTool('move'); setRuler(null) }} aria-pressed={tool === 'move'} title={p.move} aria-label={p.move}>✋</button>
+          <button className={act === 'move' ? 'on' : ''} onClick={() => { setTool('move'); setRuler(null) }} aria-pressed={act === 'move'} title={`${p.move} (V)`} aria-label={p.move}>✋</button>
+          <button className={act === 'pen' ? 'on' : ''} disabled={!canDraw} onClick={() => { setTool('pen'); setRuler(null) }} aria-pressed={act === 'pen'} title={canDraw ? `${t.tools.pen} (B)` : t.pen.off} aria-label={t.tools.pen}>✏️</button>
+          <button className={act === 'rub' ? 'on' : ''} disabled={!canDraw} onClick={() => { setTool('rub'); setRuler(null) }} aria-pressed={act === 'rub'} title={canDraw ? `${t.pen.rub} (E)` : t.pen.off} aria-label={t.pen.rub}>🧽</button>
+          <i className="gm-vsep" />
           {SHAPES.map((s) => (
             <button key={s} className={tool === 'ruler' && shape === s ? 'on' : ''} onClick={() => { setTool('ruler'); setShape(s); setRuler(null) }} aria-pressed={tool === 'ruler' && shape === s} title={`${t.tools.ruler}: ${t.opt.shapes[s]}`} aria-label={`${t.tools.ruler}: ${t.opt.shapes[s]}`}>{GLYPH[s]}</button>
           ))}
         </span>
         {tool === 'ruler' ? (
           <span className="gm-opt-lbl">{shape === 'line' && `${t.opt.dist}: `}<b>{ruler ? rulerText(ruler, t) : '—'}</b></span>
+        ) : act === 'pen' || act === 'rub' ? (
+          <>
+            {act === 'pen' && <PenOptions t={t} pen={pen} setPen={setPen} />}
+            <button className="gm-obtn" onClick={undoMine} disabled={!myStrokes.length} title={`${t.pen.undo} (Ctrl+Z)`} aria-label={t.pen.undo}>↶</button>
+            <button className="gm-obtn" onClick={() => erase(myStrokes.map((s) => s.id))} disabled={!myStrokes.length}>🗑 {t.pen.mine}</button>
+            <span className="gm-opt-hint">{act === 'pen' ? t.pen.hint : myStrokes.length ? t.pen.rubHint : t.pen.rubNone}</span>
+          </>
         ) : (
           <>
             <label className="gm-check"><input type="checkbox" checked={snapOn} onChange={(e) => setSnapOn(e.target.checked)} /> {p.snap}</label>
@@ -246,7 +323,7 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
               vp={vp}
               onSize={onSize}
               vpRef={vpRef}
-              tool={tool}
+              tool={act}
               panHeld={false}
               sel={sel}
               setSel={NO}
@@ -264,6 +341,11 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
               rulerShape={shape}
               curRef={curRef}
               canMove={canMove}
+              strokes={strokes}
+              pen={pen}
+              onStroke={onStroke}
+              onRub={erase}
+              canRub={isMine}
             />
             {!snap && !gone && (
               <div className="gm-pwait" role="status">

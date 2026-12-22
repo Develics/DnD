@@ -8,6 +8,9 @@ import { BASE, FILE_MONSTERS, charImgs, idForName, keyOf, pretty, toThumb, sizeF
 import { SunEmblem, WeaveEmblem } from './gmArt'
 import Board, { Rulers, rulerText } from './gmBoard'
 import { useRoomHost, NetModal } from './gmOnline'
+import { CityList, NPC_COLOR, npcInfo } from './gmCities'
+import { NPCS } from './citiesData'
+import { MAX_PER_PLAYER, MAX_STROKES, PEN_COLORS, PEN_SIZES, PenOptions, cleanStroke, drawKey } from './gmDraw'
 import { Panel, CharList, Bestiary, AutoPanel, Navigator, DockPanel, MusicPanel, zoomAt } from './gmPanels'
 import './gamemaster.css'
 
@@ -15,16 +18,18 @@ import './gamemaster.css'
 // Персонажі беруться з characters у src/nineSunsData.js: нові герої «Дев’яти великих сонць» з’являються тут самі.
 // Рівень (LVL) героя: поле lvl у nineSunsData.js (необов’язкове) або число, яке задає Майстер у вікні.
 
-const TOOLS = ['move', 'hand', 'zoom', 'mark', 'ruler', 'erase']
+const TOOLS = ['move', 'hand', 'zoom', 'mark', 'pen', 'ruler', 'erase']
+const NO_STROKES = []
 // Фігури лінійки: лінія міряє відстань, решта показують зону атаки
 const SHAPES = ['line', 'cone', 'square', 'circle']
-const KEYS = { KeyV: 'move', KeyH: 'hand', KeyZ: 'zoom', KeyM: 'mark', KeyU: 'ruler', KeyE: 'erase' }
+const KEYS = { KeyV: 'move', KeyH: 'hand', KeyZ: 'zoom', KeyM: 'mark', KeyB: 'pen', KeyU: 'ruler', KeyE: 'erase' }
 
 const ICON = {
   move: 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',
   hand: 'M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2 7-6 7-3 0-4-1.5-6-4l-1.5-2.5a1.5 1.5 0 0 1 2.4-1.7L8 14',
   zoom: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21M8 10.5h5M10.5 8v5',
   mark: 'M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10zM12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  pen: 'M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM14.5 6l3.5 3.5',
   ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   line: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   cone: 'M3.5 12L20 4.5v15z',
@@ -134,7 +139,7 @@ export default function GameMaster({ l, onClose }) {
   if (!init.current) {
     const s = readStore()
     const known = (id) => characters.some((c) => c.id === id) || s.lib.people.some((p) => p.id === id)
-    for (const w of WORLDS) s.scenes[w] = { ...s.scenes[w], layers: s.scenes[w].layers.filter((x) => x.kind !== 'char' || known(x.ref)) }
+    for (const w of WORLDS) s.scenes[w] = { ...s.scenes[w], layers: s.scenes[w].layers.filter((x) => (x.kind !== 'char' || known(x.ref)) && (x.kind !== 'npc' || NPCS.has(x.ref))) }
     if (typeof window !== 'undefined' && window.innerWidth < 900) s.ui = { ...s.ui, dockLib: false, dockRight: false }
     init.current = s
   }
@@ -152,6 +157,8 @@ export default function GameMaster({ l, onClose }) {
   const [lvls, setLvls] = useState(init.current.lvls)
   const [ui, setUiState] = useState(init.current.ui)
   const setUi = useCallback((p) => setUiState((u) => ({ ...u, ...(typeof p === 'function' ? p(u) : p) })), [])
+  const [draws, setDraws] = useState(init.current.draws) // малюнки олівцем: { 'світ:локація': [лінії] }
+  const [pen, setPen] = useState({ c: PEN_COLORS[0], w: PEN_SIZES[1] })
   const [sel, setSelRaw] = useState([])
   const [tool, setTool] = useState('move')
   const [panHeld, setPanHeld] = useState(false)
@@ -189,6 +196,8 @@ export default function GameMaster({ l, onClose }) {
   }, [])
   const scene = hist.list[hist.pos].scene
   const layers = scene.layers
+  const dkey = drawKey(world, scene.loc)
+  const strokes = draws[dkey] || NO_STROKES
   const S = useRef({})
 
   const items = useMemo(
@@ -212,7 +221,7 @@ export default function GameMaster({ l, onClose }) {
     return { players: cs.length, avg }
   }, [layers, byChar, lvlOf])
 
-  S.current = { scene, world, byId, ui, sel: selV, vp, view, markIcon, markColor, party, tool, chars: byChar }
+  S.current = { scene, world, byId, ui, sel: selV, vp, view, markIcon, markColor, party, tool, chars: byChar, dkey, strokes }
 
   const showToast = useCallback((msg) => {
     setToast(msg)
@@ -241,9 +250,40 @@ export default function GameMaster({ l, onClose }) {
   const redo = useCallback(() => setHist((h) => (h.pos < h.list.length - 1 ? { ...h, pos: h.pos + 1 } : h)), [])
   const jump = useCallback((i) => setHist((h) => ({ ...h, pos: clamp(i, 0, h.list.length - 1) })), [])
 
+  // ───── олівець: лінії Майстра й гравців на поточній карті (в історію дій не входять, мають своє «скасувати») ─────
+  const addStroke = useCallback((key, s) => setDraws((d) => ({ ...d, [key]: [...(d[key] || []), s].slice(-MAX_STROKES) })), [])
+  const cutStrokes = useCallback((key, drop) => setDraws((d) => {
+    const cur = d[key] || []
+    const left = cur.filter((s) => !drop(s))
+    return left.length === cur.length ? d : { ...d, [key]: left }
+  }), [])
+  const onStroke = (p) => addStroke(dkey, { id: uid(), by: 'gm', ...pen, p })
+  const onRub = (ids) => cutStrokes(dkey, (s) => ids.includes(s.id))
+  const undoStroke = useCallback(() => {
+    const last = S.current.strokes.findLast((s) => s.by === 'gm')
+    if (last) cutStrokes(S.current.dkey, (s) => s.id === last.id)
+    return !!last
+  }, [cutStrokes])
+  const wipeStrokes = useCallback(() => {
+    cutStrokes(S.current.dkey, () => true)
+    showToast(t.pen.cleared)
+  }, [cutStrokes, showToast, t])
+  const onNetDraw = useCallback((pl, d) => {
+    const { dkey: key, strokes: list, ui: u } = S.current
+    const s = u.pdraw && d.k === key ? cleanStroke(d.s, pl.pid) : null
+    if (!s || list.some((q) => q.id === s.id) || list.filter((q) => q.by === pl.pid).length >= MAX_PER_PLAYER) return
+    addStroke(key, s)
+  }, [addStroke])
+  // гравець стирає лише власні лінії
+  const onNetUndraw = useCallback((pl, d) => {
+    if (d.k !== S.current.dkey) return
+    const ids = Array.isArray(d.ids) ? d.ids : []
+    cutStrokes(d.k, (s) => s.by === pl.pid && (d.all === true || ids.includes(s.id)))
+  }, [cutStrokes])
+
   // ───── онлайн-кімната: гравці рухають лише своїх персонажів ─────
   const netLib = useMemo(() => ({ people: lib.people, cpics: lib.cpics, uploaded: lib.uploaded, pics: lib.pics, net: lib.net }), [lib.people, lib.cpics, lib.uploaded, lib.pics, lib.net])
-  const netCfg = useMemo(() => ({ grid: ui.grid, labels: ui.labels, fx: ui.fx, emblems: ui.emblems }), [ui.grid, ui.labels, ui.fx, ui.emblems])
+  const netCfg = useMemo(() => ({ grid: ui.grid, labels: ui.labels, fx: ui.fx, emblems: ui.emblems, draw: ui.pdraw }), [ui.grid, ui.labels, ui.fx, ui.emblems, ui.pdraw])
   const isChar = useCallback((ref) => S.current.chars.has(ref), [])
   const onNetMove = useCallback(
     (pl, m) => {
@@ -257,7 +297,7 @@ export default function GameMaster({ l, onClose }) {
     },
     [commit]
   )
-  const net = useRoomHost({ scene, world, cfg: netCfg, netLib, isChar, onMove: onNetMove })
+  const net = useRoomHost({ scene, world, cfg: netCfg, netLib, isChar, onMove: onNetMove, strokes, dkey, onDraw: onNetDraw, onUndraw: onNetUndraw })
   const [copied, setCopied] = useState(false)
   const copyLink = useCallback((text) => {
     navigator.clipboard?.writeText(text).then(() => {
@@ -268,11 +308,11 @@ export default function GameMaster({ l, onClose }) {
 
   // ───── збереження в браузері ─────
   const latest = useRef(null)
-  latest.current = { v: 2, scenes: Object.fromEntries(WORLDS.map((w) => [w, hists[w].list[hists[w].pos].scene])), lib, lvls, ui }
+  latest.current = { v: 2, scenes: Object.fromEntries(WORLDS.map((w) => [w, hists[w].list[hists[w].pos].scene])), draws, lib, lvls, ui }
   useEffect(() => {
     const id = setTimeout(() => writeStore(latest.current), 400)
     return () => clearTimeout(id)
-  }, [hists, lib, lvls, ui])
+  }, [hists, draws, lib, lvls, ui])
   useEffect(() => () => writeStore(latest.current), [])
 
   // ───── полотно ─────
@@ -309,7 +349,7 @@ export default function GameMaster({ l, onClose }) {
       const px = x == null ? COLS / 2 + (Math.random() - 0.5) * 10 : x
       const py = y == null ? ROWS * 0.64 + (Math.random() - 0.5) * 5 : y
       const id = uid()
-      const info = kind === 'mon' ? m.name[l] : byChar.get(ref)?.[l].name
+      const info = kind === 'mon' ? m.name[l] : kind === 'npc' ? NPCS.get(ref)?.[l].name : byChar.get(ref)?.[l].name
       commit('add', (s) => ({
         ...s,
         layers: [
@@ -331,6 +371,14 @@ export default function GameMaster({ l, onClose }) {
       } else addLayer('char', id)
     },
     [addLayer, commit, byChar, l]
+  )
+  // жителі міст: кожен один на карті; повторне перетягування просто переставляє його
+  const toggleNpc = useCallback(
+    (ref) => {
+      if (S.current.scene.layers.some((x) => x.kind === 'npc' && x.ref === ref)) commit('del', (s) => ({ ...s, layers: s.layers.filter((x) => !(x.kind === 'npc' && x.ref === ref)) }), NPCS.get(ref)?.[l].name)
+      else addLayer('npc', ref)
+    },
+    [addLayer, commit, l]
   )
   const addMark = useCallback(
     (x, y) => {
@@ -403,8 +451,17 @@ export default function GameMaster({ l, onClose }) {
   const resizeLayer = useCallback((id, size) => patchLayers([id], { size }, 'props'), [patchLayers])
   const dropItem = useCallback((kind, ref, x, y) => {
     if (kind === 'char' && S.current.scene.layers.some((q) => q.kind === 'char' && q.ref === ref)) return
-    if (kind === 'char' || kind === 'mon') addLayer(kind, ref, x, y)
-  }, [addLayer])
+    if (kind === 'npc') {
+      if (!NPCS.has(ref)) return
+      const at = S.current.scene.layers.find((q) => q.kind === 'npc' && q.ref === ref)
+      if (at) {
+        moveLayers([{ uid: at.uid, x: clamp(snapP(x, at.size), 0, COLS), y: clamp(snapP(y, at.size), 0, ROWS) }])
+        setSelRaw([at.uid])
+        return
+      }
+    }
+    if (kind === 'char' || kind === 'mon' || kind === 'npc') addLayer(kind, ref, x, y)
+  }, [addLayer, moveLayers])
   const selectKind = useCallback((kind) => {
     const ids = S.current.scene.layers.filter((x) => !x.hidden && (kind === 'all' || x.kind === kind)).map((x) => x.uid)
     if (!ids.length) showToast(t.toast.nothing)
@@ -453,6 +510,7 @@ export default function GameMaster({ l, onClose }) {
   // ───── бібліотека ─────
   const dragMon = useCallback((e, id) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'mon', ref: id })), [])
   const dragChar = useCallback((e, id) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'char', ref: id })), [])
+  const dragNpc = useCallback((e, ref) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'npc', ref })), [])
   const toggleNet = useCallback(() => setLib((b) => ({ ...b, net: !b.net })), [])
   const deleteCustom = useCallback((id) => {
     setLib((b) => ({ ...b, uploaded: b.uploaded.filter((u) => u.id !== id), recent: b.recent.filter((r) => r !== id) }))
@@ -585,23 +643,27 @@ export default function GameMaster({ l, onClose }) {
         const c = byChar.get(L.ref)
         return c ? { name: c[l].name, src: c.src, emoji: c.symbol, ring: '#d9a441', tc: '#d9a441' } : null
       }
+      if (L.kind === 'npc') return npcInfo(L.ref, l)
       if (L.kind === 'mark') return { name: L.name || t.layerKinds.mark, emoji: L.icon || '📍', ring: L.color || '#e5483a', tc: L.color || '#e5483a' }
       const m = byId.get(ALIAS[L.ref] || L.ref)
       return m ? { name: m.name[l], src: m.src, emoji: m.emoji || '👾', img: lib.net ? m.img : null, url: m.custom ? null : suUrl(m), ring: '#c4473a', tc: m.custom ? '#d9a441' : TYPE_COLOR[m.type] } : null
     },
     [byChar, byId, l, lib.net, t]
   )
-  const infoColor = useCallback((L) => L.color || (L.kind === 'char' ? '#d9a441' : L.kind === 'mark' ? '#e5483a' : '#c4473a'), [])
+  const infoColor = useCallback((L) => L.color || (L.kind === 'char' ? '#d9a441' : L.kind === 'mark' ? '#e5483a' : L.kind === 'npc' ? NPC_COLOR : '#c4473a'), [])
 
   // ───── файл сцени ─────
   const newScene = useCallback(() => {
-    if (window.confirm(t.confirm.fresh)) {
-      commit('fresh', () => emptyScene(S.current.world))
+    if (window.confirm(S.current.strokes.length ? `${t.confirm.fresh} ${t.pen.fresh}` : t.confirm.fresh)) {
+      const fresh = emptyScene(S.current.world)
+      commit('fresh', () => fresh)
+      cutStrokes(S.current.dkey, () => true)
+      cutStrokes(drawKey(S.current.world, fresh.loc), () => true)
       setSelRaw([])
     }
-  }, [commit, t])
+  }, [commit, t, cutStrokes])
   const saveScene = useCallback(() => {
-    const blob = new Blob([JSON.stringify({ app: 'dnd-gm', v: 2, world: S.current.world, scene: S.current.scene }, null, 1)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ app: 'dnd-gm', v: 2, world: S.current.world, scene: S.current.scene, draws: S.current.strokes }, null, 1)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = 'arena.gm.json'
@@ -620,10 +682,11 @@ export default function GameMaster({ l, onClose }) {
         const w = d.world === 'sphere' ? 'sphere' : S.current.world
         // файл першої версії (одна арена з двома половинами): беремо половину поточного світу
         const sc = sanitizeScene(raw.locs ? splitLegacy(raw)[w] : raw, w)
-        sc.layers = sc.layers.filter((x) => x.kind !== 'char' || chars.some((c) => c.id === x.ref))
+        sc.layers = sc.layers.filter((x) => (x.kind !== 'char' || chars.some((c) => c.id === x.ref)) && (x.kind !== 'npc' || NPCS.has(x.ref)))
         worldRef.current = w
         setUi({ world: w })
         commit('open', () => sc)
+        if (Array.isArray(d.draws)) setDraws((all) => ({ ...all, [drawKey(w, sc.loc)]: d.draws.map((s) => cleanStroke(s)).filter(Boolean).slice(-MAX_STROKES) }))
         setSelRaw([])
       })
       .catch(() => showToast(t.toast.badFile))
@@ -656,7 +719,7 @@ export default function GameMaster({ l, onClose }) {
       if (mod && e.code === 'KeyZ') {
         e.preventDefault()
         if (e.shiftKey) redo()
-        else undo()
+        else if (S.current.tool !== 'pen' || !undoStroke()) undo()
       } else if (mod && e.code === 'KeyY') {
         e.preventDefault()
         redo()
@@ -700,7 +763,7 @@ export default function GameMaster({ l, onClose }) {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keyup', onUp)
     }
-  }, [menu, modal, onClose, undo, redo, dupSel, delSel, selectKind, fitView, zoom100, zoomBy, setUi])
+  }, [menu, modal, onClose, undo, redo, undoStroke, dupSel, delSel, selectKind, fitView, zoom100, zoomBy, setUi])
 
   // ───── меню ─────
   const has = selV.length > 0
@@ -749,6 +812,7 @@ export default function GameMaster({ l, onClose }) {
       { sep: true },
       { label: m.selChar, act: () => selectKind('char') },
       { label: m.selMon, act: () => selectKind('mon') },
+      { label: m.selNpc, act: () => selectKind('npc') },
       { label: m.selMark, act: () => selectKind('mark') },
     ] },
     { id: 'filter', label: t.menus.filter, items: [
@@ -859,7 +923,21 @@ export default function GameMaster({ l, onClose }) {
             <span className="gm-opt-hint">{t.opt.ruler}</span>
           </>
         )}
-        {tool === 'erase' && <span className="gm-opt-hint">{t.opt.erase}</span>}
+        {tool === 'pen' && (
+          <>
+            <PenOptions t={t} pen={pen} setPen={setPen} />
+            <button className="gm-obtn" onClick={undoStroke} disabled={!strokes.some((s) => s.by === 'gm')} title={`${t.pen.undo} (Ctrl+Z)`} aria-label={t.pen.undo}>↶</button>
+            <button className="gm-obtn" onClick={wipeStrokes} disabled={!strokes.length}>🗑 {t.pen.all}</button>
+            <label className="gm-check"><input type="checkbox" checked={ui.pdraw} onChange={tog('pdraw')} /> {t.pen.allow}</label>
+            <span className="gm-opt-hint">{t.pen.hint}</span>
+          </>
+        )}
+        {tool === 'erase' && (
+          <>
+            <button className="gm-obtn" onClick={wipeStrokes} disabled={!strokes.length}>🗑 {t.pen.all}</button>
+            <span className="gm-opt-hint">{t.opt.erase}</span>
+          </>
+        )}
         <span className="gm-opt-right">
           <button className="gm-obtn" onClick={undo} disabled={hist.pos === 0} title={`${m.undo} (Ctrl+Z)`} aria-label={m.undo}>↶</button>
           <button className="gm-obtn" onClick={redo} disabled={hist.pos >= hist.list.length - 1} title={`${m.redo} (Ctrl+Shift+Z)`} aria-label={m.redo}>↷</button>
@@ -938,6 +1016,10 @@ export default function GameMaster({ l, onClose }) {
                       {t.lib.mons}
                       <em>{items.length}</em>
                     </button>
+                    <button role="tab" aria-selected={ui.libTab === 'towns'} className={ui.libTab === 'towns' ? 'on' : ''} onClick={() => setUi({ libTab: 'towns' })}>
+                      {t.towns.tab}
+                      <em>{NPCS.size}</em>
+                    </button>
                   </div>
                   <div className="gm-lib-body" hidden={ui.libTab !== 'chars'}>
                     <CharList
@@ -961,10 +1043,13 @@ export default function GameMaster({ l, onClose }) {
                   <div className="gm-lib-body bs" hidden={ui.libTab !== 'mons'}>
                     <Bestiary l={l} t={t} items={items} byId={byId} recent={lib.recent} net={lib.net} onNet={toggleNet} onAdd={addMon} onDrag={dragMon} onDelete={deleteCustom} onResetPic={resetPic} />
                   </div>
-                  <div className="gm-lib-foot">
+                  <div className="gm-lib-body" hidden={ui.libTab !== 'towns'}>
+                    <CityList l={l} t={t} placed={new Set(layers.filter((x) => x.kind === 'npc').map((x) => x.ref))} onToggle={toggleNpc} onDrag={dragNpc} />
+                  </div>
+                  <div className={`gm-lib-foot${ui.libTab === 'towns' ? ' one' : ''}`}>
                     <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={upload} />
                     <input ref={picRef} type="file" accept="image/*" hidden onChange={onPic} />
-                    <button className="gm-btn" onClick={() => fileRef.current?.click()} title={ui.libTab === 'chars' ? t.lib.uploadCharHint : t.uploadHint}>{ui.libTab === 'chars' ? t.lib.uploadChar : t.lib.upload}</button>
+                    <button className="gm-btn" hidden={ui.libTab === 'towns'} onClick={() => fileRef.current?.click()} title={ui.libTab === 'chars' ? t.lib.uploadCharHint : t.uploadHint}>{ui.libTab === 'chars' ? t.lib.uploadChar : t.lib.upload}</button>
                     <button className="gm-btn danger" onClick={clearAll} disabled={!layers.length}>{t.lib.clear}</button>
                   </div>
                 </div>
@@ -1014,6 +1099,10 @@ export default function GameMaster({ l, onClose }) {
               setRuler={setRuler}
               rulerShape={rulerShape}
               curRef={curRef}
+              strokes={strokes}
+              pen={pen}
+              onStroke={onStroke}
+              onRub={onRub}
             />
           </div>
         </main>

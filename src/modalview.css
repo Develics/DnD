@@ -19,12 +19,13 @@
 .w-char-text h3 { padding-right: 220px; }
 
 /* Розмір тексту: збільшує вміст вікна (нижче 100% не буває) */
-html[data-mv-z] :is(.g-modal .g-body, .cl-modal .cl-head, .cl-modal .cl-tabs, .cl-modal .cl-body, .p-modal .p-layout, .w-modal .w-scroll, .w-char .w-char-text) { zoom: var(--mv-z); }
+html[data-mv-z] :is(.g-modal .g-body, .cl-modal .cl-head, .cl-modal .cl-tabs, .cl-modal .cl-body, .p-modal .p-layout, .w-modal .w-scroll, .w-char .w-char-text, .c-who .c-who-t) { zoom: var(--mv-z); }
 
 /* Розмір вікна: стандартний або більший (на телефонах вікна й так на весь екран) */
 @media (min-width: 701px) {
   html[data-mv-big] .g-modal { width: min(1500px, 100%); height: calc(100dvh - 96px); max-height: none; }
   html[data-mv-big] .w-modal { width: min(1500px, 100%); height: calc(100dvh - 44px); max-height: none; }
+  html[data-mv-big] .c-who { width: min(1400px, 100%); grid-template-columns: minmax(0, 600px) minmax(0, 1fr); }
   html[data-mv-big] .w-char { width: min(1300px, 100%); max-height: calc(100dvh - 44px); }
   .g-modal, .w-modal { transition: width .3s ease, height .3s ease; }
 }

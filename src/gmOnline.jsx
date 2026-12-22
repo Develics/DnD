@@ -24,16 +24,25 @@ const pub = (L) => ({ uid: L.uid, kind: L.kind, ref: L.ref, x: L.x, y: L.y, size
 
 // scene, world — поточна карта Майстра; cfg — вигляд (сітка, підписи…); netLib — картинки «своїх» персонажів і монстрів;
 // isChar(ref) — чи існує такий персонаж; onMove(гравець, {world, ref, x, y}) — Майстер застосовує хід.
-export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
+// strokes, dkey — малюнки олівця на поточній карті; onDraw / onUndraw — гравець намалював або стер свою лінію.
+export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes, dkey, onDraw, onUndraw }) {
   const [room, setRoom] = useState(null) // null або { code, status: 'starting' | 'open' | 'error', err }
   const [players, setPlayers] = useState([]) // [{ pid, name, ref, online }]
-  const R = useRef({ host: null, pl: new Map(), ver: 0, lib: null })
+  const R = useRef({ host: null, pl: new Map(), ver: 0, lib: null, draw: { k: '', list: [], v: 0 } })
   const live = useRef(null)
   useEffect(() => {
-    live.current = { scene, world, cfg, netLib, isChar, onMove, players }
+    live.current = { scene, world, cfg, netLib, isChar, onMove, onDraw, onUndraw, players }
   })
 
   const sync = useCallback(() => setPlayers([...R.current.pl.values()].map(({ pid, name, ref, online }) => ({ pid, name, ref, online }))), [])
+
+  // малюнки цілком: новому гравцеві або тому, хто пропустив зміну
+  const pushDraw = useCallback((pl) => {
+    const D = R.current.draw
+    if (!pl.conn?.open || pl.dv === D.v) return
+    pl.dv = D.v
+    pl.conn.send({ t: 'draw', k: D.k, v: D.v, full: D.list })
+  }, [])
 
   const push = useCallback((pl) => {
     const L = live.current
@@ -46,6 +55,7 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
       layers: L.scene.layers.filter((x) => !x.hidden).map(pub),
       roster: [...R.current.pl.values()].map(({ pid, name, ref, online }) => ({ pid, name, ref, online })),
       lv: R.current.ver,
+      dv: R.current.draw.v,
     }
     if (pl.lv !== R.current.ver) {
       msg.lib = L.netLib
@@ -70,6 +80,23 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
     return () => clearTimeout(id)
   }, [room?.status, scene, world, cfg, netLib, players, pushAll])
 
+  // олівець: розсилаємо лише зміни (додані й стерті лінії), а після зміни карти — усе заново
+  useEffect(() => {
+    const D = R.current.draw
+    if (D.list === strokes && D.k === dkey) return
+    const had = new Set(D.list.map((s) => s.id))
+    const has = new Set(strokes.map((s) => s.id))
+    const msg = { t: 'draw', k: dkey, v: D.v + 1, from: D.v, add: strokes.filter((s) => !had.has(s.id)), del: D.list.filter((s) => !has.has(s.id)).map((s) => s.id) }
+    R.current.draw = { k: dkey, list: strokes, v: D.v + 1 }
+    R.current.pl.forEach((pl) => {
+      if (!pl.online || !pl.conn?.open) return
+      if (D.k === dkey && pl.dv === D.v) {
+        pl.dv = D.v + 1
+        pl.conn.send(msg)
+      } else pushDraw(pl)
+    })
+  }, [strokes, dkey, pushDraw])
+
   const onData = useCallback(
     (conn, d) => {
       const Rr = R.current
@@ -88,7 +115,7 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
             }
             return
           }
-          pl = { pid, name: '', ref: null, online: false, conn: null, lv: -1 }
+          pl = { pid, name: '', ref: null, online: false, conn: null, lv: -1, dv: -1 }
           Rr.pl.set(pid, pl)
         }
         if (pl.conn && pl.conn !== conn) {
@@ -101,10 +128,12 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
         pl.conn = conn
         pl.online = true
         pl.lv = -1
+        pl.dv = -1
         pl.name = cleanName(d.name, '?')
         conn.__pid = pid
         sync()
         push(pl)
+        pushDraw(pl)
         return
       }
       const pl = conn.__pid && Rr.pl.get(conn.__pid)
@@ -117,8 +146,14 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove }) {
         sync()
         push(pl)
       } else if (d.t === 'move') live.current.onMove({ pid: pl.pid, name: pl.name, ref: pl.ref }, d)
+      else if (d.t === 'draw') live.current.onDraw({ pid: pl.pid, name: pl.name }, d)
+      else if (d.t === 'undraw') live.current.onUndraw({ pid: pl.pid, name: pl.name }, d)
+      else if (d.t === 'redraw') {
+        pl.dv = -1
+        pushDraw(pl)
+      }
     },
-    [push, sync]
+    [push, pushDraw, sync]
   )
 
   const onConn = useCallback(

@@ -47,7 +47,8 @@ const SUNS = [
   { x: 2610, y: 135, r: 100 },
 ]
 
-export default function NineSunsMap({ alt }) {
+// children — мітки міст поверх карти (кнопки з координатами у відсотках)
+export default function NineSunsMap({ alt, children }) {
   const ref = useRef(null)
   const [live, setLive] = useState(true)
 
@@ -232,6 +233,7 @@ export default function NineSunsMap({ alt }) {
           </g>
         ))}
       </svg>
+      {children}
     </div>
   )
 }
