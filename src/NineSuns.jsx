@@ -10,6 +10,7 @@ import NineSunsMap from './NineSunsMap'
 import { MAP_W, MAP_H } from './mapSprites'
 import { CITIES } from './citiesData'
 import { CityPin, CityRail, CityWindow, PersonWindow } from './Cities'
+import StoryVoice from './StoryVoice'
 import './world.css'
 
 // Карта світу: src/assets/worlds/nine-suns-map.*  ·  портрети: src/assets/characters/<id>.*
@@ -109,16 +110,7 @@ export default function NineSuns({ mode, setMode }) {
                   </div>
                 )}
 
-                <div className="w-story">
-                  <h2 className="w-h">{t.story}</h2>
-                  {story[l].map((p, i) =>
-                    p.startsWith('## ') ? (
-                      <h4 key={i} className="w-chap">{p.slice(3)}</h4>
-                    ) : (
-                      <p key={i}>{p}</p>
-                    )
-                  )}
-                </div>
+                <StoryVoice lines={story[l]} title={t.story} l={l} />
 
                 <div className="w-cast">
                   <h2 className="w-h">{t.cast}</h2>
