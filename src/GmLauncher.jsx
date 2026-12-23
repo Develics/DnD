@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence } from 'framer-motion'
 import { validCode } from './gmNet'
+import { useOpener } from './openThing'
 
 // Вікно «Майстер гри» (арена, бестіарій, персонажі, автопідбір) вантажиться окремо — лише коли його відкривають
 const loadGm = () => import('./GameMaster')
@@ -32,6 +33,7 @@ const veil = {
 export default function GmLauncher({ l }) {
   const [open, setOpen] = useState(false)
   const [room, setRoom] = useState(roomFromUrl)
+  useOpener('gm', () => setOpen(true))
   const leave = () => {
     setRoom(null)
     try {

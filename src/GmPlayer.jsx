@@ -12,6 +12,7 @@ import { zoomAt } from './gmPanels'
 import { npcInfo } from './gmCities'
 import { PEN_SIZES, PenOptions, colorFor } from './gmDraw'
 import { cleanName, joinRoom } from './gmNet'
+import { GuestMusic } from './gmMusic'
 import './gamemaster.css'
 
 const ID_KEY = 'dnd-gm-player'
@@ -52,6 +53,7 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
   const [lib, setLib] = useState({ people: [], cpics: {}, uploaded: [], pics: {}, net: false })
   const [pend, setPend] = useState({})
   const [gone, setGone] = useState(null) // 'kicked' | 'full'
+  const [music, setMusic] = useState(null) // що грає в Майстра
   const [tool, setTool] = useState('move')
   const [shape, setShape] = useState('line')
   const [ruler, setRuler] = useState(null)
@@ -120,6 +122,8 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
             setDraw({ k: d.k, v: d.v, list: [...cur.list.filter((s) => !del.has(s.id)), ...d.add] })
           } else return askDraw(100)
           clearTimeout(askT.current)
+        } else if (d.t === 'music') {
+          setMusic({ tr: d.tr, n: d.n, on: d.on === true, pos: d.pos, li: d.li, at: Date.now() })
         } else if (d.t === 'kick' || d.t === 'full') {
           setGone(d.t === 'kick' ? 'kicked' : 'full')
           room.close()
@@ -394,6 +398,8 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
           )}
         </aside>
       </div>
+
+      <GuestMusic msg={gone ? null : music} l={l} gm={t} />
 
       {!named && (
         <div className="gm-modal-bg">

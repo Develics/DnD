@@ -1,20 +1,27 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { artifacts, aui } from './artifactsData'
 import { weapons, wpui, wx } from './weaponsData'
+import { armor, arui } from './armorData'
 import { worlds, wui } from './worldsData'
-import { ui } from './godsData'
-import NineSuns from './NineSuns'
-import SphereWeave from './SphereWeave'
+import { gods, newGods, ui } from './godsData'
 import GmLauncher from './GmLauncher'
 import { useDialog } from './useDialog'
 import { ModalTools } from './modalView'
 import { imageMap } from './assetMap'
+import { openThing, useOpener } from './openThing'
+import AuctionBanner from './AuctionBanner'
 import './showcase.css'
 
-// Картинки: src/assets/artifacts/*, weapons/* і worlds/*. Регістр і розширення не важливі.
+// Вікна світів важкі (карта, 51 місто, історії), тому вантажаться окремо: коли навели мишку на світ або відкрили його
+const loadSuns = () => import('./NineSuns')
+const loadSphere = () => import('./SphereWeave')
+const NineSuns = lazy(loadSuns)
+const SphereWeave = lazy(loadSphere)
+
+// Картинки: src/assets/artifacts/*, weapons/*, armor/* і worlds/*. Регістр і розширення не важливі.
 const norm = (s) =>
   s
     .toLowerCase()
@@ -23,6 +30,9 @@ const norm = (s) =>
 const load = (files) => imageMap(files, norm)
 const artImgs = load(import.meta.glob('./assets/artifacts/*', { eager: true, query: '?url', import: 'default' }))
 const weaponImgs = load(import.meta.glob('./assets/weapons/*', { eager: true, query: '?url', import: 'default' }))
+const armorImgs = load(import.meta.glob('./assets/armor/*', { eager: true, query: '?url', import: 'default' }))
+// картинка речі за її розділом (потрібна аукціону)
+export const itemImg = (kind, it) => ({ artifacts: artImgs, weapons: weaponImgs, armor: armorImgs })[kind][norm(it.image || '')]
 const worldImgs = load(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' }))
 
 const reveal = {
@@ -61,17 +71,28 @@ const CHIP = {
   common: '#aeb4bc',
   unique: '#2fd6c3',
   grondar: '#ff8a3d',
+  divine: '#ffd879',
+  robe: '#a98bff',
+  light: '#7fd08a',
+  medium: '#5fb6d9',
+  heavy: '#c3c9d4',
+  shield: '#e2a04c',
+  ring: '#ff9ec4',
 }
-const SX = {
-  uk: { more: 'Показати все', less: 'Згорнути', best: 'Рідкість: від вищої', worst: 'Рідкість: від нижчої' },
-  ru: { more: 'Показать всё', less: 'Свернуть', best: 'Редкость: от высшей', worst: 'Редкость: от низшей' },
+export const SX = {
+  uk: { more: 'Показати все', less: 'Згорнути', best: 'Рідкість: від вищої', worst: 'Рідкість: від нижчої', divine: 'Божественні', of: 'Річ божества', rar: { common: 'Звичайна річ', uncommon: 'Незвичайна річ', rare: 'Рідкісна річ', epic: 'Епічна річ', legendary: 'Легендарна річ', mythic: 'Міфічна річ' } },
+  ru: { more: 'Показать всё', less: 'Свернуть', best: 'Редкость: от высшей', worst: 'Редкость: от низшей', divine: 'Божественные', of: 'Вещь божества', rar: { common: 'Обычная вещь', uncommon: 'Необычная вещь', rare: 'Редкая вещь', epic: 'Эпическая вещь', legendary: 'Легендарная вещь', mythic: 'Мифическая вещь' } },
 }
+const KINDS = ['robe', 'light', 'medium', 'heavy', 'shield', 'ring']
+// підпис на чипі фільтра: рідкості спільні для всіх розділів, решта — своя
+const chipLabel = (l, k) => (k === 'divine' ? SX[l].divine : KINDS.includes(k) ? arui[l][k] : wx[l].f[k])
+export const GODS = Object.fromEntries([...gods.map((g) => [g.id, g, 'gods']), ...newGods.map((g) => [g.id, g, 'new-gods'])].map(([id, g, at]) => [id, { name: g.name, symbol: g.symbol, at }]))
 
 // Рядок шкоди: або готовий текст зброї, або кубики з типом шкоди
-const dmgLine = (it, l) => it[l].damage || (it.dmg ? `${it.dmg[0]} ${wx[l].dt[it.dmg[1]]}` : '')
+export const dmgLine = (it, l) => it[l].damage || (it.dmg ? `${it.dmg[0]} ${wx[l].dt[it.dmg[1]]}` : '')
 
 // Хват, шкода, властивості, володіння й майстерність зброї
-function WeaponStats({ it, l }) {
+export function WeaponStats({ it, l }) {
   const T = wx[l]
   if (!it.grip) return null
   const m = it.mastery && T.mastery[it.mastery]
@@ -101,25 +122,62 @@ function WeaponStats({ it, l }) {
   )
 }
 
-// Картка показує лише картинку й назву (і шкоду, якщо вона є). Опис відкривається по кліку.
+// Клас Броні одним рядком: «14 + Спритність (макс. +2)», «+1», «18»
+export const acLine = (it, l) => {
+  if (it.ac == null) return ''
+  const T = arui[l]
+  if (typeof it.ac === 'string') return it.ac
+  return `${it.ac}${it.kind === 'robe' || it.kind === 'light' ? ` + ${T.dex}` : it.kind === 'medium' ? ` + ${T.dex} (${T.max})` : ''}`
+}
+
+export function ArmorStats({ it, l }) {
+  const T = arui[l]
+  if (!it.kind) return null
+  const rows = [
+    [T.kind, T.kinds[it.kind]],
+    it.ac != null && [T.ac, acLine(it, l)],
+    it.str && [T.str, it.str],
+    (it.kind === 'medium' || it.kind === 'heavy') && [T.stealth, it.loud ? T.loud : T.quiet],
+  ].filter(Boolean)
+  return (
+    <ul className="s-stats">
+      {rows.map(([k, v]) => (
+        <li key={k}>
+          <b>{k}</b> {v}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const has = (it, k) => {
+  if (k === 'all') return true
+  if (k === 'grondar') return it.series === 'grondar'
+  if (k === 'unique') return !!it.unique
+  if (k === 'divine') return !!it.god
+  return KINDS.includes(k) ? it.kind === k : it.rarity === k
+}
+const subLine = (it, l) => dmgLine(it, l) || (it.kind && it.ac != null ? `${arui[l].ac}: ${it.ac}` : '')
+
+// Картка показує лише картинку й назву (і шкоду чи захист, якщо вони є). Опис відкривається по кліку.
 function Items({ items, imgs, id, title, filters }) {
   const l = useLang()
   const [sel, setSel] = useState(null)
   const [f, setF] = useState('all')
-  const match = (it, k) => (k === 'all' ? true : k === 'grondar' ? it.series === 'grondar' : k === 'unique' ? !!it.unique : it.rarity === k)
   const cols = useCols()
   const [open, setOpen] = useState(false)
   const [best, setBest] = useState(true)
   const hasRarity = items.some((it) => it.rarity)
-  const filtered = items.filter((it) => match(it, f))
+  const filtered = items.filter((it) => has(it, f))
   // найвища рідкість першою (або навпаки); у межах однієї рідкості порядок зберігається
   const shown = hasRarity ? [...filtered].sort((a, b) => (best ? 1 : -1) * ((RANK[b.rarity] || 0) - (RANK[a.rarity] || 0))) : filtered
   const limit = cols * 2
   const visible = open ? shown : shown.slice(0, limit)
   const canFold = shown.length > limit
-  const keys = filters ? ['all', ...filters.filter((k) => items.some((it) => match(it, k)))] : []
+  const keys = filters ? ['all', ...filters.filter((k) => items.some((it) => has(it, k)))] : []
   const dialogRef = useRef(null)
   useDialog(dialogRef, !!sel)
+  useOpener(id, (t) => setSel(items.find((it) => it.id === t.id) || null))
 
   useEffect(() => {
     if (!sel) return
@@ -141,7 +199,7 @@ function Items({ items, imgs, id, title, filters }) {
             {filters &&
               keys.map((k) => (
                 <Fragment key={k}>
-                  {k === 'unique' && <span className="s-sep" aria-hidden="true" />}
+                  {(k === 'unique' || k === 'divine') && <span className="s-sep" aria-hidden="true" />}
                   <button
                     className={`s-chip${f === k ? ' on' : ''}`}
                     style={{ '--c': CHIP[k] }}
@@ -149,8 +207,8 @@ function Items({ items, imgs, id, title, filters }) {
                     onClick={() => setF(k)}
                   >
                     <i className="gem" aria-hidden="true" />
-                    <span>{wx[l].f[k]}</span>
-                    <small>{items.filter((it) => match(it, k)).length}</small>
+                    <span>{chipLabel(l, k)}</span>
+                    <small>{items.filter((it) => has(it, k)).length}</small>
                   </button>
                 </Fragment>
               ))}
@@ -179,6 +237,7 @@ function Items({ items, imgs, id, title, filters }) {
               <motion.button
                 key={it.id}
                 className={`s-card s-item${rar(it)}`}
+                style={{ '--n': i % 9 }}
                 onClick={() => setSel(it)}
                 {...(i >= limit
                   ? {
@@ -192,8 +251,10 @@ function Items({ items, imgs, id, title, filters }) {
                 {src && <img src={src} alt="" loading="lazy" decoding="async" />}
                 <span className="g-name">
                   <strong>{it[l].name}</strong>
-                  {dmgLine(it, l) && <span>{dmgLine(it, l)}</span>}
+                  {subLine(it, l) && <span>{subLine(it, l)}</span>}
+                  {it.god && <span className="s-god-mark">{GODS[it.god].symbol} {GODS[it.god].name}</span>}
                 </span>
+                <i className="glare" aria-hidden="true" />
               </motion.button>
             )
           })}
@@ -250,11 +311,27 @@ function Items({ items, imgs, id, title, filters }) {
                             {wx[l].series}: {wx[l].seriesName[sel.series]}
                           </p>
                         )}
+                        {!sel[l].type && sel.rarity && <p className="g-role">{SX[l].rar[sel.rarity]}</p>}
                         {dmgLine(sel, l) && <p className="s-dmg">{dmgLine(sel, l)}</p>}
+                        {sel.god && (
+                          <button
+                            className="s-god"
+                            onClick={() => {
+                              setSel(null)
+                              openThing({ sec: GODS[sel.god].at, id: sel.god })
+                            }}
+                          >
+                            <i aria-hidden="true">{GODS[sel.god].symbol}</i>
+                            <span>
+                              {SX[l].of}: <b>{GODS[sel.god].name}</b>
+                            </span>
+                          </button>
+                        )}
                       </div>
                     </div>
                     <div className="g-lore">
                       <WeaponStats it={sel} l={l} />
+                      <ArmorStats it={sel} l={l} />
                       {sel[l].flavor && <p className="s-flavor">{sel[l].flavor}</p>}
                       {sel[l].desc && <p>{sel[l].desc}</p>}
                       {sel[l].props?.map(([name, text]) => (
@@ -282,7 +359,7 @@ function Items({ items, imgs, id, title, filters }) {
 
 export function Artifacts() {
   const l = useLang()
-  return <Items items={artifacts} imgs={artImgs} id="artifacts" title={aui[l].title} />
+  return <Items items={artifacts} imgs={artImgs} id="artifacts" title={aui[l].title} filters={['mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common', 'divine']} />
 }
 
 export function Weapons() {
@@ -298,18 +375,36 @@ export function Weapons() {
   )
 }
 
+export function Armor() {
+  const l = useLang()
+  return (
+    <>
+      <Items items={armor} imgs={armorImgs} id="armor" title={arui[l].title} filters={KINDS} />
+      <AuctionBanner />
+    </>
+  )
+}
+
 export function Worlds() {
   const l = useLang()
   const [mode, setMode] = useState(null) // Дев’ять сонць: null | 'world'
   const [smode, setSmode] = useState(null) // Велике сплетіння сфер
-  const setters = { 'nine-suns': setMode, 'sphere-weave': setSmode }
+  const [go, setGo] = useState(null) // куди саме перейти всередині Дев’яти сонць: { city, who, char }
+  const [used, setUsed] = useState({}) // які вікна вже відкривали
+  const show = (id) => {
+    setUsed((u) => ({ ...u, [id]: true }))
+    ;(id === 'nine-suns' ? setMode : setSmode)('world')
+  }
+  useOpener('worlds', (t) => {
+    setGo(t.city || t.char ? { city: t.city, who: t.who, char: t.char } : null)
+    show(t.id)
+  })
   return (
     <section className="about showcase" id="worlds">
       <h2>{wui[l].title}</h2>
       <motion.div className="s-grid s-worlds" {...reveal}>
         {worlds.map((w) => {
           const src = worldImgs[norm(w.image || '')]
-          const setM = setters[w.id]
           const inner = (
             <>
               <span className="g-sym">{w.symbol}</span>
@@ -323,7 +418,7 @@ export function Worlds() {
           return (
             <div key={w.id} className="s-stack">
               {w.interactive ? (
-                <button className="s-card s-world s-click" onClick={() => setM('world')}>
+                <button className="s-card s-world s-click" onClick={() => show(w.id)} onPointerEnter={w.id === 'nine-suns' ? loadSuns : loadSphere}>
                   {inner}
                 </button>
               ) : (
@@ -334,8 +429,8 @@ export function Worlds() {
         })}
       </motion.div>
       <GmLauncher l={l} />
-      <NineSuns mode={mode} setMode={setMode} />
-      <SphereWeave mode={smode} setMode={setSmode} />
+      <Suspense fallback={null}>{used['nine-suns'] && <NineSuns mode={mode} setMode={setMode} go={go} setGo={setGo} />}</Suspense>
+      <Suspense fallback={null}>{used['sphere-weave'] && <SphereWeave mode={smode} setMode={setSmode} />}</Suspense>
     </section>
   )
 }

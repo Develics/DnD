@@ -1,9 +1,8 @@
 // Панелі «Майстра гри»: бібліотека (персонажі, бестіарій), автопідбір, навігатор, шари/історія/властивості, музика.
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { TYPES, TYPE_COLOR, TYPE_NAME, QUICK, suUrl } from './monstersData'
-import { createMusic } from './music'
 import { LOCATIONS, LOC_BY_ID, DIFFS, THRESH, MARK_ICONS, MARKS, COLS, ROWS, BOARD_W, BOARD_H, clamp, pickEncounter } from './gmData'
-import { Face, norm, musicFiles, charImgs } from './gmShared'
+import { Face, norm, charImgs } from './gmShared'
 
 const round2 = (v) => Math.round(v * 100) / 100
 
@@ -647,72 +646,6 @@ export function DockPanel({ t, tab, setTab, layers, sel, setSel, infoOf, hist, o
           )}
         </div>
       )}
-    </div>
-  )
-}
-
-// ───────────── Музика ─────────────
-const TRACKS = [
-  ['forest', '🌲'],
-  ['battle', '⚔️'],
-  ['tavern', '🍺'],
-  ['city', '🏘️'],
-]
-export function MusicPanel({ t }) {
-  const engine = useRef(null)
-  const [now, setNow] = useState(null)
-  const [vol, setVol] = useState(0.6)
-  const eng = () => {
-    if (!engine.current) {
-      engine.current = createMusic(musicFiles)
-      engine.current.setVolume(vol)
-    }
-    return engine.current
-  }
-  useEffect(() => () => engine.current?.stop(), [])
-  const toggle = (kind) => {
-    const e = eng()
-    if (now === kind) {
-      e.stop()
-      setNow(null)
-    } else {
-      e.play(kind)
-      setNow(kind)
-    }
-  }
-  return (
-    <div className="gm-music">
-      <div className="gm-tracks">
-        {TRACKS.map(([kind, emoji]) => (
-          <button key={kind} className={now === kind ? 'on' : ''} onClick={() => toggle(kind)} aria-pressed={now === kind} title={t.tracks[kind]}>
-            <span>{emoji}</span>
-            <small>{t.tracks[kind]}</small>
-            {now === kind && <i className="gm-eq" aria-hidden="true"><b /><b /><b /><b /></i>}
-          </button>
-        ))}
-      </div>
-      <div className="gm-vol">
-        <button
-          onClick={() => {
-            engine.current?.stop()
-            setNow(null)
-          }}
-          disabled={!now}
-          aria-label={t.stop}
-          title={t.stop}
-        >
-          ■
-        </button>
-        <input
-          type="range" min="0" max="1" step="0.05" value={vol} aria-label={t.volume}
-          onChange={(e) => {
-            const v = Number(e.target.value)
-            setVol(v)
-            engine.current?.setVolume(v)
-          }}
-        />
-      </div>
-      <p className="gm-now" aria-live="polite">{now ? `${TRACKS.find(([k]) => k === now)[1]} ${t.tracks[now]}` : t.idle}</p>
     </div>
   )
 }

@@ -9,9 +9,10 @@ import { SunEmblem, WeaveEmblem } from './gmArt'
 import Board, { Rulers, rulerText } from './gmBoard'
 import { useRoomHost, NetModal } from './gmOnline'
 import { CityList, NPC_COLOR, npcInfo } from './gmCities'
-import { NPCS } from './citiesData'
+import { NPCS } from './worldCities'
 import { MAX_PER_PLAYER, MAX_STROKES, PEN_COLORS, PEN_SIZES, PenOptions, cleanStroke, drawKey } from './gmDraw'
-import { Panel, CharList, Bestiary, AutoPanel, Navigator, DockPanel, MusicPanel, zoomAt } from './gmPanels'
+import { Panel, CharList, Bestiary, AutoPanel, Navigator, DockPanel, zoomAt } from './gmPanels'
+import { MusicDock, MusicPanel, useGmMusic } from './gmMusic'
 import './gamemaster.css'
 
 // «Майстер гри»: повноекранне вікно поверх сайту в стилі Photoshop.
@@ -297,7 +298,8 @@ export default function GameMaster({ l, onClose }) {
     },
     [commit]
   )
-  const net = useRoomHost({ scene, world, cfg: netCfg, netLib, isChar, onMove: onNetMove, strokes, dkey, onDraw: onNetDraw, onUndraw: onNetUndraw })
+  const mu = useGmMusic()
+  const net = useRoomHost({ scene, world, cfg: netCfg, netLib, isChar, onMove: onNetMove, strokes, dkey, onDraw: onNetDraw, onUndraw: onNetUndraw, music: mu.net })
   const [copied, setCopied] = useState(false)
   const copyLink = useCallback((text) => {
     navigator.clipboard?.writeText(text).then(() => {
@@ -1104,6 +1106,7 @@ export default function GameMaster({ l, onClose }) {
               onStroke={onStroke}
               onRub={onRub}
             />
+            <MusicDock hostRef={mu.host} tr={mu.cur} l={l} label={mu.cur?.now || mu.cur?.n || ''} />
           </div>
         </main>
 
@@ -1136,7 +1139,7 @@ export default function GameMaster({ l, onClose }) {
               />
             </Panel>
             <Panel title={m.pMusic} open={ui.panels.music} onToggle={pan('music')}>
-              <MusicPanel t={t} />
+              <MusicPanel mu={mu} l={l} t={t} room={net.room?.status === 'open'} online={net.online} onRoom={() => setModal('net')} />
             </Panel>
           </motion.aside>
         )}

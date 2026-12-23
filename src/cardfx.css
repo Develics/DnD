@@ -1,0 +1,56 @@
+/* Об’ємні картки (tilt.js) і фольга: міфічні й легендарні речі переливаються */
+.s-grid, .g-track, .p-eggs { perspective: 1500px; }
+button.s-card, button.g-card, button.p-egg { transition: rotate .5s cubic-bezier(.2, .8, .2, 1), border-color .3s, box-shadow .3s, translate .3s; }
+button.s-card.tilt, button.g-card.tilt, button.p-egg.tilt { transition: rotate .12s linear, border-color .3s, box-shadow .3s, translate .3s; will-change: rotate; }
+
+/* відблиск світла йде за мишкою */
+.glare {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .4s; mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 20%), #fffffff0 0, #ffffff70 18%, transparent 46%), linear-gradient(calc(var(--ang, 45deg) + 60deg), #0007, transparent 45%, #fff3);
+}
+.tilt > .glare { opacity: 1; }
+
+/* фольга: райдужні смуги зсуваються, коли картка повертається */
+.rar-mythic > .glare, .rar-legendary > .glare {
+  mix-blend-mode: color-dodge;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 20%), #fff9 0, #fff3 20%, transparent 50%),
+    repeating-linear-gradient(calc(var(--ang, 45deg) * .6 + 100deg), #ff5fa85c 0 6%, #ffd3665c 12%, #7affc45c 18%, #6ab8ff5c 24%, #c98bff5c 30%, #ff5fa85c 36%);
+  background-size: auto, 220% 220%; background-position: center, var(--mx, 50%) var(--my, 50%);
+}
+.rar-legendary > .glare { background-image: radial-gradient(circle at var(--mx, 50%) var(--my, 20%), #fff9 0, #ffe9b044 20%, transparent 50%), repeating-linear-gradient(calc(var(--ang, 45deg) * .6 + 100deg), transparent 0, #ffdf8a4a 5%, transparent 11%, #ffb84a3d 17%, transparent 23%); }
+.tilt.rar-mythic > .glare { opacity: .62; }
+.tilt.rar-legendary > .glare { opacity: .55; }
+
+/* і без мишки по них час від часу пробігає блиск */
+.rar-mythic > .glare::after, .rar-legendary > .glare::after { content: none; }
+.s-card.rar-mythic > .g-name::before, .s-card.rar-legendary > .g-name::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 400%; pointer-events: none;
+  background: linear-gradient(112deg, transparent 42%, #ffffff1f 47%, #ffffff52 50%, #ffffff1f 53%, transparent 58%); translate: -110% 0;
+  animation: card-sweep 7s ease-in-out infinite; animation-delay: calc(var(--n, 0) * .55s);
+}
+.s-card.rar-mythic > .g-name::before { background: linear-gradient(112deg, transparent 40%, #ff8fc433 45%, #ffe9a866 50%, #9ad0ff33 55%, transparent 60%); animation-duration: 5s; }
+@keyframes card-sweep { 0%, 62% { translate: -110% 0; } 88%, 100% { translate: 110% 0; } }
+
+/* Класи й раси на наведення не реагують: персонаж рухається сам */
+button.cl-card.s-rar:hover { translate: none; border-color: var(--rar); box-shadow: 0 10px 30px #0008; }
+button.cl-card.s-rar:hover img { transform: none; }
+button.cl-card.s-rar:hover::after { border-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+
+/* Головний екран: дим і блиск на заголовку */
+.hero-fog { position: absolute; left: 50%; top: 0; z-index: -1; width: 100vw; height: calc(100% + 80px); translate: -50%; pointer-events: none; opacity: 0; transition: opacity 1.6s; }
+.hero-fog.on { opacity: 1; }
+.hero { position: relative; }
+.hero h1 {
+  background:
+    linear-gradient(105deg, transparent 44%, #fffdf0 50%, transparent 56%) 150% 0 / 260% 100% no-repeat,
+    linear-gradient(180deg, #fff1c4, var(--gold) 62%, var(--gold-deep));
+  -webkit-background-clip: text; background-clip: text;
+  animation: title-shine 9s ease-in-out 2.5s infinite;
+}
+@keyframes title-shine { 0% { background-position: 150% 0, 0 0; } 22%, 100% { background-position: -60% 0, 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero h1, .s-card > .g-name::before { animation: none !important; }
+  button.s-card, button.g-card, button.p-egg { transition: none; }
+}

@@ -87,7 +87,7 @@ export function Remote({ src }) {
 
 // Обличчя токена або рядка списку: власна картинка, або емодзі з картинкою dnd.su поверх
 export function Face({ info }) {
-  if (info.src) return <img src={info.src} alt="" draggable={false} loading="lazy" />
+  if (info.src) return <img src={info.src} className={info.bust ? 'bust' : undefined} alt="" draggable={false} loading="lazy" />
   return (
     <>
       <span>{info.emoji}</span>

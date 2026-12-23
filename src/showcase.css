@@ -57,6 +57,16 @@
 .s-stats li span { color: var(--muted); }
 .s-series { margin: -8px 0 6px; color: var(--gold); font-style: italic; }
 
+/* Річ, пов’язана з богом: підпис на картці й кнопка у вікні, що відкриває цього бога */
+.g-name .s-god-mark { display: block; margin-top: 2px; color: #ffd879; font-size: .98rem; }
+.s-god {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 5px 16px 5px 6px; cursor: pointer; text-align: left;
+  font: 400 1.08rem 'Forum', serif; color: var(--parchment); background: #ffd87914; border: 1px solid #ffd87955; border-radius: 999px;
+  transition: background .25s, border-color .25s, box-shadow .25s;
+}
+.s-god i { display: grid; place-items: center; width: 32px; height: 32px; font-style: normal; background: radial-gradient(circle at 35% 30%, #fff1b055, #d9a44133 70%); border-radius: 50%; }
+.s-god b { font-weight: 400; color: #ffd879; }
+.s-god:hover { background: #ffd87926; border-color: #ffd879; box-shadow: 0 0 22px #ffd87944; }
 
 /* Only two rows are shown; the chevron unfolds the rest */
 .s-wrap { position: relative; }

@@ -8,6 +8,8 @@ import { ModalTools } from './modalView'
 import { REALMS, STAGES, TRIALS, TRIAL_RULES, UI } from './cultivatorData'
 import { CLASSES, RACES } from './classRegistry'
 import { Ambient, ClassIntro } from './ClassFx'
+import { useOpener } from './openThing'
+import LivePic from './LivePic'
 import './classes.css'
 
 // Картинки: src/assets/classes/<id>.* (cultivator, puppeteer, gamer, sealed-soul, primal-beast) і src/assets/races/<id>.* (ancient-vampire).
@@ -37,11 +39,12 @@ function Overview({ l, cfg }) {
       {pic && (
         <figure className="cl-pic cl-portrait s-rar rar-legendary" data-fx={cfg.fx} style={{ '--focus': cfg.focus, aspectRatio: cfg.ratio, width: cfg.ratio ? 'min(330px, 100%)' : undefined }}>
           <img src={pic} alt={cfg.meta[l].name} style={{ objectPosition: cfg.focus }} />
+          <LivePic id={cfg.meta.image} src={pic} focus={cfg.focus} />
           <Ambient kind={cfg.fx} />
         </figure>
       )}
       {cfg.intro[l].map((t, i) => (
-        <p key={i}>{t}</p>
+        <Rich key={i} text={t} />
       ))}
       <dl className="cl-basics">
         {cfg.basics[l].map(([k, v]) => (
@@ -238,10 +241,10 @@ function Trials({ l }) {
   )
 }
 
-function Paths({ l, cfg }) {
+function Paths({ l, cfg, pick }) {
   const T = UI[l]
   const PATHS = cfg.paths
-  const [id, setId] = useState(PATHS[0].id)
+  const [id, setId] = useState(PATHS.some((x) => x.id === pick) ? pick : PATHS[0].id)
   const p = PATHS.find((x) => x.id === id)
   const d = p[l]
   return (
@@ -258,14 +261,18 @@ function Paths({ l, cfg }) {
         <h3>{d.name}</h3>
         <p className="g-role">{d.tag}</p>
         <p>{d.intro}</p>
-        <p className="cl-wh">{cfg.pathSpells[l]}</p>
-        <ul className="cl-spells">
-          {d.spells.map(([lv, list]) => (
-            <li key={lv}>
-              <b>{lv}</b> {list}
-            </li>
-          ))}
-        </ul>
+        {d.spells && (
+          <>
+            <p className="cl-wh">{cfg.pathSpells[l]}</p>
+            <ul className="cl-spells">
+              {d.spells.map(([lv, list]) => (
+                <li key={lv}>
+                  <b>{lv}</b> {list}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {d.feats.map(([lv, name, text]) => (
           <article className="cl-feat" key={lv}>
             <header>
@@ -341,9 +348,9 @@ function Blocks({ l, cfg, tab }) {
 }
 
 // Духи Первісного Звіра: вибір духа, його Дар і Подих, далі три етапи еволюції
-function Spirits({ l, cfg }) {
+function Spirits({ l, cfg, pick }) {
   const T = UI[l]
-  const [id, setId] = useState(cfg.spirits[0].id)
+  const [id, setId] = useState(cfg.spirits.some((x) => x.id === pick) ? pick : cfg.spirits[0].id)
   const s = cfg.spirits.find((x) => x.id === id)
   const d = s[l]
   return (
@@ -417,10 +424,19 @@ function Codex({ id, title, more, items }) {
   const T = UI[l]
   const [openId, setOpenId] = useState(null)
   const [tab, setTab] = useState('overview')
+  const [pick, setPick] = useState(null)
+  const [mark, setMark] = useState(null)
   const dialogRef = useRef(null)
   const bodyRef = useRef(null)
   const open = openId !== null
   useDialog(dialogRef, open)
+  // t.tab — вкладка, t.pick — школа чи дух, t.mark — номер уміння, до якого треба прогорнути
+  useOpener(id, (t) => {
+    setTab(t.tab || 'overview')
+    setPick(t.pick || null)
+    setMark(t.mark ?? null)
+    setOpenId(t.id)
+  })
 
   useEffect(() => {
     if (!open) return
@@ -430,8 +446,12 @@ function Codex({ id, title, more, items }) {
   }, [open])
 
   useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = 0
-  }, [tab, openId])
+    const b = bodyRef.current
+    if (!b) return
+    const el = mark != null && b.querySelectorAll('.cl-feat')[mark]
+    b.scrollTop = el ? el.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop - 16 : 0
+    if (el) el.classList.add('cl-found')
+  }, [tab, openId, mark])
 
   const cfg = items.find((c) => c.meta.id === openId)
   const tabDef = cfg ? cfg.tabs.find(([k]) => k === tab) || cfg.tabs[0] : null
@@ -450,12 +470,15 @@ function Codex({ id, title, more, items }) {
             data-fx={c.fx}
             onClick={() => {
               setTab('overview')
+              setPick(null)
+              setMark(null)
               setOpenId(c.meta.id)
             }}
             aria-label={`${T.open}: ${c.meta[l].name}`}
           >
             <span className="g-sym">{c.meta.symbol}</span>
             {imgs[c.meta.image] && <img src={imgs[c.meta.image]} alt={c.meta[l].name} loading="lazy" style={{ objectPosition: c.focus }} />}
+            {imgs[c.meta.image] && <LivePic id={c.meta.image} src={imgs[c.meta.image]} focus={c.focus} />}
             <Ambient kind={c.fx} />
             <span className="g-name">
               <strong>{c.meta[l].name}</strong>
@@ -496,13 +519,13 @@ function Codex({ id, title, more, items }) {
                 </header>
                 <div className="cl-tabs" role="tablist">
                   {cfg.tabs.map(([k, , label]) => (
-                    <button key={k} role="tab" aria-selected={tabDef[0] === k} className={tabDef[0] === k ? 'on' : ''} onClick={() => setTab(k)}>
+                    <button key={k} role="tab" aria-selected={tabDef[0] === k} className={tabDef[0] === k ? 'on' : ''} onClick={() => { setMark(null); setTab(k) }}>
                       {label[l]}
                     </button>
                   ))}
                 </div>
                 <div className="cl-body" ref={bodyRef}>
-                  <Pane key={`${cfg.meta.id}-${tabDef[0]}`} l={l} cfg={cfg} tab={tabDef[0]} />
+                  <Pane key={`${cfg.meta.id}-${tabDef[0]}-${pick}`} l={l} cfg={cfg} tab={tabDef[0]} pick={pick} />
                 </div>
               </motion.div>
               <ClassIntro kind={cfg.fx} />

@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { sphereStory, sphereUi } from './sphereData'
 import { useDialog } from './useDialog'
 import { ModalTools } from './modalView'
+import SceneCanvas from './SceneCanvas'
+import { weave, WEAVE_LOOK } from './worldScenes'
 import './world.css'
 import './sphere.css'
 
@@ -206,6 +208,7 @@ export default function SphereWeave({ mode, setMode }) {
                 </div>
               </div>
             </motion.div>
+            <SceneCanvas make={weave} look={WEAVE_LOOK} />
           </motion.div>
         )}
       </AnimatePresence>

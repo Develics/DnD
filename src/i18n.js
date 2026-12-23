@@ -5,7 +5,7 @@ const resources = {
   uk: {
     translation: {
       brand: 'Таверна Пригод',
-      nav: { gods: 'Боги', newGods: 'Нові боги', artifacts: 'Артефакти', weapons: 'Зброя', worlds: 'Світи', pets: 'Питомці', classes: 'Класи', races: 'Раси', dice: 'Кубик', menu: 'Меню' },
+      nav: { gods: 'Боги', newGods: 'Нові боги', artifacts: 'Артефакти', weapons: 'Зброя', armor: 'Броня', worlds: 'Світи', pets: 'Питомці', classes: 'Класи', races: 'Раси', casino: 'Казино', dice: 'Кубик', menu: 'Меню' },
       skip: 'Перейти до вмісту',
       title: 'Твоя легенда починається тут',
       text: 'Світи, герої та дракони вже чекають. Кинь кубик і дізнайся, що приготувала доля.',
@@ -22,7 +22,7 @@ const resources = {
   ru: {
     translation: {
       brand: 'Таверна Приключений',
-      nav: { gods: 'Боги', newGods: 'Новые боги', artifacts: 'Артефакты', weapons: 'Оружие', worlds: 'Миры', pets: 'Питомцы', classes: 'Классы', races: 'Расы', dice: 'Кубик', menu: 'Меню' },
+      nav: { gods: 'Боги', newGods: 'Новые боги', artifacts: 'Артефакты', weapons: 'Оружие', armor: 'Броня', worlds: 'Миры', pets: 'Питомцы', classes: 'Классы', races: 'Расы', casino: 'Казино', dice: 'Кубик', menu: 'Меню' },
       skip: 'Перейти к содержимому',
       title: 'Твоя легенда начинается здесь',
       text: 'Миры, герои и драконы уже ждут. Брось кубик и узнай, что приготовила судьба.',

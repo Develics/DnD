@@ -1,0 +1,78 @@
+/* Пошук по сайту: кругла кнопка в шапці й вікно з результатами */
+.top-ico {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; cursor: pointer;
+  color: var(--gold); background: none; border: 1px solid var(--gold-deep); border-radius: 50%; transition: background .25s, color .25s, box-shadow .25s;
+}
+.top-ico:hover { background: var(--gold); color: var(--night); box-shadow: 0 0 20px #d9a44155; }
+.top-ico svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.top-ico svg .fill { fill: currentColor; stroke: none; }
+.top-ico:hover svg { transform: rotate(-8deg) scale(1.06); }
+.top-ico svg { transition: transform .3s var(--ease, ease); }
+.top-tools { display: flex; align-items: center; gap: 10px; }
+
+.q-back { position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: min(11vh, 96px) 16px 20px; background: #05030ad9; backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+.q-box {
+  display: flex; flex-direction: column; width: min(760px, 100%); max-height: min(720px, 80dvh); overflow: hidden; color: var(--parchment);
+  background: radial-gradient(ellipse 80% 44% at 50% 0%, #4a2a6e4d, transparent), #07050d; border: 1px solid var(--gold-deep); border-radius: 18px; box-shadow: var(--frame);
+}
+.q-line { display: flex; align-items: center; gap: 14px; padding: 18px 20px 16px 24px; border-bottom: 1px solid var(--line-strong); }
+.q-line > svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--gold); stroke-width: 1.7; stroke-linecap: round; filter: drop-shadow(0 0 8px #d9a44188); }
+.q-line input { flex: 1; min-width: 0; padding: 4px 0; color: var(--parchment); font: 400 1.6rem/1.2 'Forum', serif; background: none; border: 0; outline: none; caret-color: var(--gold); }
+.q-line input::placeholder { color: var(--muted); opacity: .55; }
+.q-x { flex: none; width: 40px; height: 40px; color: var(--muted); font-size: 1.15rem; cursor: pointer; background: none; border: 0; border-radius: 50%; transition: color .2s, background .2s; }
+.q-x:hover { color: var(--gold); background: #d9a4411f; }
+
+.q-groups { flex: none; display: flex; gap: 6px; padding: 12px 20px 10px; overflow-x: auto; scrollbar-width: none; }
+.q-groups::-webkit-scrollbar { display: none; }
+.q-groups button { flex: none; padding: 5px 13px; color: var(--muted); font: 400 1rem 'Forum', serif; cursor: pointer; background: #ffffff08; border: 1px solid transparent; border-radius: 999px; transition: color .2s, border-color .2s, background .2s; }
+.q-groups button small { opacity: .6; }
+.q-groups button:hover { color: var(--parchment); }
+.q-groups button.on { color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+
+.q-res { flex: 1; min-height: 120px; padding: 6px 12px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent; }
+.q-cap { padding: 10px 12px 6px; color: var(--gold-deep); font: 400 1.05rem 'Forum', serif; letter-spacing: .08em; }
+.q-res ul { list-style: none; }
+.q-res li { animation: q-in .32s var(--ease, ease) both; animation-delay: calc(var(--i) * 22ms); }
+@keyframes q-in { from { opacity: 0; transform: translateY(8px); } }
+.q-row {
+  position: relative; display: flex; align-items: center; gap: 16px; width: 100%; padding: 8px 14px 8px 10px; text-align: left; color: inherit; font: inherit; cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: 12px; transition: background .15s, border-color .15s;
+}
+.q-row.on { background: linear-gradient(90deg, color-mix(in srgb, var(--rar, var(--c)) 17%, transparent), transparent 80%); border-color: color-mix(in srgb, var(--rar, var(--c)) 38%, transparent); }
+.q-pic { position: relative; flex: none; display: grid; place-items: center; width: 54px; height: 54px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #4a2a6e, #170c2a 75%); border: 1px solid color-mix(in srgb, var(--rar, var(--c)) 60%, transparent); border-radius: 10px; }
+.q-pic i { font-style: normal; font-size: 1.6rem; }
+.q-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.q-pic img.bust { inset: auto; left: -40%; top: -37%; width: 180%; height: 225%; max-width: none; }
+.q-people .q-row img, .q-pic.q-people, .q-pic.q-gods { border-radius: 50%; }
+.q-pic.q-gods img, .q-pic.q-worlds img { object-position: 50% 18%; }
+.q-txt { flex: 1; min-width: 0; }
+.q-txt b { display: block; overflow: hidden; color: var(--rar, var(--parchment)); font: 400 1.3rem/1.2 'Forum', serif; text-overflow: ellipsis; white-space: nowrap; }
+.q-txt small { display: block; overflow: hidden; color: var(--muted); font-size: 1.05rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.q-txt mark { color: var(--gold-hi, #fff1c4); background: #d9a44140; border-radius: 3px; }
+.q-row em { flex: none; color: color-mix(in srgb, var(--c) 75%, var(--muted)); font-size: .95rem; font-style: italic; opacity: .8; }
+.q-empty { display: grid; justify-items: center; gap: 4px; padding: 40px 20px; text-align: center; color: var(--parchment); font: 400 1.35rem 'Forum', serif; }
+.q-empty span { font-size: 2.2rem; }
+.q-empty small { color: var(--muted); font: italic 400 1.1rem 'Cormorant Garamond', serif; }
+.q-more { display: block; margin: 10px auto 4px; padding: 7px 22px; color: var(--gold); font: 400 1.05rem 'Forum', serif; cursor: pointer; background: #d9a44114; border: 1px solid var(--gold-deep); border-radius: 999px; }
+.q-more:hover { background: var(--gold); color: var(--night); }
+.q-foot { display: flex; justify-content: space-between; gap: 16px; padding: 9px 24px 11px; color: var(--muted); font-size: .98rem; border-top: 1px solid var(--line); }
+@media (pointer: coarse) { .q-keys { display: none; } .top-ico { width: 44px; height: 44px; } }
+@media (max-width: 600px) {
+  .q-back { padding: 8px 8px; }
+  .q-box { max-height: calc(100dvh - 16px); border-radius: 14px; }
+  .q-line { padding: 12px 8px 12px 16px; gap: 10px; }
+  .q-line input { font-size: 1.3rem; }
+  .q-row em { display: none; }
+  .q-keys { display: none; }
+  .top-tools { gap: 6px; }
+}
+/* Вузький телефон: у шапці лишається лупа, аукціон відкривається кнопкою під «Бронею» або через пошук */
+@media (max-width: 480px) {
+  .top-tools .top-ico + .top-ico { display: none; }
+  header.top { gap: 8px; padding-inline: 4vw; } .top .brand { font-size: 1.12rem; min-width: 0; }
+  .top .menu-btn { flex: none; }
+  html[lang='ru'] .top .brand { font-size: .97rem; }
+  .top .lang button { padding-inline: 10px; }
+}
+@media (max-width: 380px) { .top .lang button { padding-inline: 7px; } html[lang='ru'] .top .brand { font-size: .87rem; } }
+@media (prefers-reduced-motion: reduce) { .q-res li { animation: none; } .top-ico svg { transition: none; } }

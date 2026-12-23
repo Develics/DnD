@@ -1,6 +1,7 @@
 import SceneCanvas from './SceneCanvas'
 import { asterod, chronaar, demonic, elisara, grondar, jarrok, krovar, liorella, logrian, veleziva } from './godScenesOld'
-import { azhepshnik, grikk, ogreh, tarven, vehta, velma } from './godScenesNew'
+import { LOOK } from './sceneLook'
+import { azhepshnik, grikk, ogreh, tarven, vehta, velma, vesperea } from './godScenesNew'
 
 /* Вхідна анімація бога: грає один раз, коли відкрито його сторінку (або перемкнуто стрілкою на нього). */
 export const GOD_SCENES = {
@@ -20,8 +21,9 @@ export const GOD_SCENES = {
   vehta, // дороги: компас і шлях
   tarven, // стійкість: стіна щитів
   azhepshnik, // простір: диригент, сітка, мотузки
+  vesperea, // свята: два келихи, стрічка вина, іскри
 }
 
 export default function GodIntro({ id }) {
-  return <SceneCanvas make={GOD_SCENES[id]} />
+  return <SceneCanvas make={GOD_SCENES[id]} look={LOOK[id]} />
 }

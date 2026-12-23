@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
@@ -7,8 +7,14 @@ import { buildPet } from './petsStats'
 import { useDialog } from './useDialog'
 import { ModalTools } from './modalView'
 import { imageMap } from './assetMap'
+import { useOpener } from './openThing'
+import Die3D from './Die3D'
+import SceneCanvas from './SceneCanvas'
+import { hatch, hatchLook } from './hatchScene'
+import { reduced } from './fxKit'
 import './pets.css'
 
+const ROLL_MS = 1150
 // Картинки яєць: src/assets/eggs/<id>.* (white, runic, water, scaly, frozen, azure, crystal, cosmic, demonic, divine)
 const eggFiles = import.meta.glob('./assets/eggs/*', { eager: true, query: '?url', import: 'default' })
 const eggImgs = imageMap(eggFiles)
@@ -78,35 +84,45 @@ function PetCard({ pet, l }) {
 }
 
 // Вікно яйця: ліворуч список істот і кубик, у центрі відкрита інформація про вибраного питомця
-function EggWindow({ egg, l, onClose }) {
+function EggWindow({ egg, l, onClose, first }) {
   const T = UI[l]
   const list = PETS.filter((p) => EGGS[p.egg] === egg)
-  const [pet, setPet] = useState(null)
-  const [shown, setShown] = useState(list.length)
+  const [pet, setPet] = useState(() => list.find((p) => p.id === first) || null)
+  const [die, setDie] = useState({ n: list.length, id: 0 })
   const [rolling, setRolling] = useState(false)
-  const timer = useRef(null)
+  const [scene, setScene] = useState(null) // вилуплення на весь екран
+  const timers = useRef([])
   const ref = useRef(null)
   useDialog(ref, true)
   const src = eggImgs[egg.id]
+  const look = useMemo(() => hatchLook(egg.color), [egg])
+  // картинка яйця потрібна сцені вже завантаженою
+  const pic = useRef(null)
+  useEffect(() => {
+    if (!src) return
+    const im = new Image()
+    im.src = src
+    im.decode().then(() => (pic.current = im), () => {})
+  }, [src])
 
-  useEffect(() => () => clearInterval(timer.current), [])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   const roll = () => {
     if (rolling) return
-    const len = list.length
-    const final = Math.ceil(Math.random() * len)
+    const n = Math.ceil(Math.random() * list.length)
+    const got = list[n - 1]
+    const id = Date.now()
     setRolling(true)
-    let k = 0
-    timer.current = setInterval(() => {
-      if (++k > 10) {
-        clearInterval(timer.current)
-        setShown(final)
-        setPet(list[final - 1])
+    setDie((d) => ({ n, id: d.id + 1 }))
+    const show = !!pic.current && !reduced()
+    timers.current = [
+      setTimeout(() => {
         setRolling(false)
-      } else {
-        setShown(Math.ceil(Math.random() * len))
-      }
-    }, 80)
+        if (show) setScene({ id, make: hatch(pic.current, egg.id, egg.color, got.name[l]) })
+      }, ROLL_MS + 250),
+      // картка з’являється, поки екран закритий димом
+      setTimeout(() => setPet(got), ROLL_MS + (show ? 850 : 250)),
+    ]
   }
 
   return (
@@ -133,12 +149,8 @@ function EggWindow({ egg, l, onClose }) {
             <p className="g-role">{egg[l].type} · {T.stagesOf(egg.n)}</p>
 
             <div className="p-roll">
-              <motion.button className="p-die" onClick={roll} aria-label={T.roll(list.length)} whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }} animate={{ rotate: rolling ? 360 : 0 }} transition={{ duration: 0.8 }}>
-                <svg viewBox="0 0 100 100">
-                  <polygon points="50,4 94,36 77,90 23,90 6,36" fill="#1d1033" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-                  <polygon points="50,28 70,43 62,68 38,68 30,43" fill="none" stroke="currentColor" strokeWidth="2" />
-                  <text x="50" y="62" textAnchor="middle" fontSize="28" fill="currentColor">{shown}</text>
-                </svg>
+              <motion.button className="p-die" onClick={roll} aria-label={T.roll(list.length)} whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }}>
+                <Die3D sides={list.length} value={die.n} rollId={die.id} idle dur={ROLL_MS} room={1.5} />
               </motion.button>
               <span className="p-rollcap">{T.roll(list.length)}</span>
             </div>
@@ -172,6 +184,7 @@ function EggWindow({ egg, l, onClose }) {
           </section>
         </div>
       </motion.div>
+      {scene && <SceneCanvas key={scene.id} make={scene.make} look={look} />}
     </motion.div>
   )
 }
@@ -180,6 +193,12 @@ export default function Pets() {
   const l = useLang()
   const T = UI[l]
   const [egg, setEgg] = useState(null)
+  const [first, setFirst] = useState(null) // питомець, якого відкрили з пошуку
+  useOpener('pets', (t) => {
+    const p = PETS.find((x) => x.id === t.id)
+    setFirst(p ? p.id : null)
+    setEgg(p ? p.egg : EGGS.findIndex((e) => e.id === t.id))
+  })
 
   useEffect(() => {
     if (egg === null) return
@@ -203,7 +222,10 @@ export default function Pets() {
               className="p-egg"
               data-tier={tr}
               style={{ '--egg': e.color, '--i': i }}
-              onClick={() => setEgg(i)}
+              onClick={() => {
+                setFirst(null)
+                setEgg(i)
+              }}
               initial={{ opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-40px' }}
@@ -214,6 +236,7 @@ export default function Pets() {
               <span className="p-egg-sym">{e.sym}</span>
               {src && <img src={src} alt="" loading="lazy" decoding="async" />}
               <span className="p-egg-shade" />
+              <i className="glare" aria-hidden="true" />
               <span className="p-egg-tier">{T.tiers[tr]}</span>
               <span className="p-egg-plate">
                 <span className="p-egg-name">{e[l].name}</span>
@@ -235,7 +258,7 @@ export default function Pets() {
 
       {createPortal(
         <AnimatePresence>
-          {egg !== null && <EggWindow key={egg} egg={EGGS[egg]} l={l} onClose={() => setEgg(null)} />}
+          {egg !== null && <EggWindow key={`${egg}-${first}`} egg={EGGS[egg]} first={first} l={l} onClose={() => setEgg(null)} />}
         </AnimatePresence>,
         document.body
       )}

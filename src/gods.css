@@ -79,6 +79,8 @@
 .g-role { color: var(--muted); font-style: italic; margin-bottom: 16px; }
 .g-lore { overflow-y: auto; padding-right: 12px; scrollbar-color: var(--gold-deep) transparent; }
 .g-lore p { margin-bottom: 1em; font-size: 1.15rem; line-height: 1.7; }
+.g-lore p > strong { color: var(--gold); font-weight: 600; }
+.g-sub { margin: 1.4em 0 .6em; font: 400 1.5rem 'Forum', serif; color: var(--gold); }
 .g-close {
   position: absolute; top: 14px; right: 16px; padding: 6px 10px;
   background: none; border: 0; color: var(--parchment); font-size: 1.4rem; cursor: pointer;
@@ -111,9 +113,8 @@
 
 /* d20 beside the name */
 .g-dicebox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.g-die { width: 64px; padding: 0; background: none; border: 0; color: var(--gold); cursor: pointer; filter: drop-shadow(0 0 14px #d9a44166); }
-.g-die svg { display: block; width: 100%; overflow: visible; }
-.g-die text { font-family: 'Forum', serif; }
+.g-die { position: relative; width: 70px; height: 70px; padding: 0; background: radial-gradient(circle, #d9a44133, transparent 68%); border: 0; border-radius: 50%; color: var(--gold); cursor: pointer; }
+.g-die .die3d { position: absolute; left: 50%; top: 50%; width: 150%; transform: translate(-50%, -50%); pointer-events: none; }
 .g-die-cap { font-size: .9rem; font-style: italic; color: var(--muted); }
 
 /* Result popup */

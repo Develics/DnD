@@ -1,6 +1,8 @@
 import SceneCanvas from './SceneCanvas'
-import { clamp, easeIn, easeOut, glowSprite, jag, lerp, rng, rr } from './fxKit'
-import { beastScene, bloodScene, soulScene } from './classScenesNew'
+import { clamp, easeIn, easeInOut, easeOut, glowSprite, jag, lerp, rng, rr } from './fxKit'
+import { has, put } from './sceneArt'
+import { LOOK } from './sceneLook'
+import { beastScene, bloodScene, demonScene, soulScene } from './classScenesNew'
 import './classfx.css'
 
 /* Ефекти класів.
@@ -8,7 +10,7 @@ import './classfx.css'
      cards   — Майстер ігор: карти падають, лягають і здуваються геть;
      qi      — Культиватор: формація з тригамами, потік Ци й небесні блискавки;
      strings — Лялькар: нитки спускаються, на контролері танцює маріонетка й підіймається вгору;
-     soul, beast, blood — Запечатана Душа, Первісний Звір, Древній Вампір (classScenesNew.js).
+     soul, beast, blood, fire — Запечатана Душа, Первісний Звір, Древній Вампір, Демон (classScenesNew.js).
    Ambient: дрібні CSS-частинки поверх картинки (на картці та в портреті). */
 
 /* ───────────── Карти ───────────── */
@@ -187,7 +189,7 @@ function qiScene(W, H) {
       // м’яке сяйво за формацією
       const glow = clamp(t / 0.6) * (1 - clamp((t - 3) / 0.8))
       const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, ring * 1.5)
-      gr.addColorStop(0, `rgba(170,205,255,${0.26 * glow})`)
+      gr.addColorStop(0, `rgba(120,170,255,${0.1 * glow})`)
       gr.addColorStop(0.5, `rgba(240,190,90,${0.1 * glow})`)
       gr.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = gr
@@ -264,7 +266,7 @@ function qiScene(W, H) {
         ctx.globalAlpha = falpha * clamp((t - 0.9) / 0.6)
         ctx.shadowBlur = 28
         ctx.fillStyle = '#fff3c9'
-        ctx.font = `${ring * 0.5}px "Forum", "Noto Serif CJK SC", "Microsoft YaHei", serif`
+        ctx.font = `${ring * 0.56}px "Forum", "Noto Serif CJK SC", "Microsoft YaHei", serif`
         ctx.fillText('道', 0, ring * 0.03)
         ctx.restore()
       }
@@ -275,7 +277,7 @@ function qiScene(W, H) {
         if (u < 0 || u > BOLT) continue
         const k = 1 - u / BOLT
         const flick = Math.sin(u * 70) > -0.35 ? 1 : 0.45
-        ctx.fillStyle = `rgba(200,225,255,${0.12 * k})`
+        ctx.fillStyle = `rgba(200,225,255,${0.035 * k})`
         ctx.fillRect(0, 0, W, H)
         ctx.lineJoin = 'round'
         ctx.lineCap = 'round'
@@ -306,224 +308,144 @@ function qiScene(W, H) {
 /* ───────────── Маріонетка ───────────── */
 function stringsScene(W, H) {
   const R = rng(33)
-  const sc = clamp(H / 760, 0.75, 1.25)
-  const threads = Array.from({ length: 16 }, () => ({
-    x: R() * W,
-    len: H * (0.3 + R() * 0.65),
-    delay: R() * 0.7,
-    ph: R() * 6.28,
-    amp: 4 + R() * 12,
-    bead: R() < 0.6,
-  }))
-
-  const P = (x, y) => [x, y]
-  function limb(ctx, pts, w) {
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    ctx.strokeStyle = '#2a1b0c'
-    ctx.lineWidth = w + 3
-    ctx.beginPath()
-    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
-    ctx.stroke()
-    ctx.strokeStyle = '#a07a45'
-    ctx.lineWidth = w
-    ctx.stroke()
-  }
-  function joint(ctx, [x, y], r) {
-    ctx.fillStyle = '#e3b85a'
-    ctx.strokeStyle = '#2a1b0c'
-    ctx.lineWidth = 1.5
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-  }
+  const q = Math.min(H * 0.098, W * 0.15) // одиниця моделі ляльки в пікселях
+  const threads = Array.from({ length: 22 }, () => ({ x: R() * W, len: H * (0.25 + R() * 0.7), delay: R() * 0.7, ph: R() * 6.28, amp: 4 + R() * 14, bead: R() < 0.7, near: R() }))
+  const chips = Array.from({ length: 26 }, () => ({ x: W / 2 + (R() - 0.5) * q * 6, d: 0.9 + R() * 2, v: H * (0.05 + R() * 0.12), ph: R() * 6.28, s: q * (0.03 + R() * 0.05) }))
+  // точка на кістці довжиною len під кутом a: 0 — висить униз, + праворуч
+  const go = (p, a, len) => [p[0] + Math.sin(a) * len, p[1] + Math.cos(a) * len]
+  const beat = (t, ph = 0) => Math.sin(t * 5.6 + ph)
 
   return {
-    dur: 4.4,
+    dur: 4.6,
     draw(ctx, t) {
       // довгі нитки згори
-      ctx.lineWidth = 1
       for (const th of threads) {
-        const u = t - th.delay
-        if (u < 0) continue
-        const grow = easeOut(clamp(u / 0.7))
-        const retract = easeIn(clamp((t - 3.2 - th.delay * 0.3) / 0.9))
+        const v = t - th.delay
+        if (v < 0) continue
+        const grow = easeOut(clamp(v / 0.7))
+        const retract = easeIn(clamp((t - 3.4 - th.delay * 0.3) / 0.9))
         const len = th.len * grow * (1 - retract)
         if (len < 2) continue
         const xe = th.x + Math.sin(t * 1.6 + th.ph) * th.amp * grow
-        ctx.strokeStyle = 'rgba(235,225,200,.4)'
+        ctx.lineWidth = 0.7 + th.near * 1.1
+        ctx.strokeStyle = `rgba(240,228,200,${0.2 + th.near * 0.35})`
         ctx.beginPath()
         ctx.moveTo(th.x, 0)
         ctx.quadraticCurveTo(th.x + (xe - th.x) * 0.2, len * 0.5, xe, len)
         ctx.stroke()
         if (th.bead) {
-          ctx.fillStyle = '#e3b85a'
+          ctx.fillStyle = '#f0c766'
           ctx.beginPath()
-          ctx.arc(xe, len, 3, 0, Math.PI * 2)
+          ctx.arc(xe, len, 2 + th.near * 2.5, 0, Math.PI * 2)
           ctx.fill()
         }
       }
+      if (!has()) return
 
-      // контролер + маріонетка
-      const down = easeOut(clamp(t / 0.9))
-      const up = easeIn(clamp((t - 3.2) / 1.0))
-      const baseY = lerp(-420 * sc, H * 0.06, down) - up * (H + 600)
-      const cx = W / 2 + Math.sin(t * 0.9) * W * 0.03
-      const alive = easeOut(clamp((t - 0.6) / 0.7)) // спершу висить мляво, потім оживає
-      const tilt = Math.sin(t * 2.2) * 0.12 * alive
-      const cs = Math.cos(tilt)
-      const sn = Math.sin(tilt)
-      const ctrl = (x, y) => [cx + (x * cs - y * sn) * sc, baseY + (x * sn + y * cs) * sc]
+      const down = easeOut(clamp(t / 0.95))
+      const up = easeIn(clamp((t - 3.55) / 0.95))
+      const alive = easeInOut(clamp((t - 0.95) / 0.45)) * (1 - clamp((t - 3.35) / 0.25))
+      // щойно лялька повисла, вона гойдається, як мертвий вантаж
+      const limp = Math.sin((t - 0.55) * 7) * Math.exp(-Math.max(0, t - 0.55) * 1.9) * 0.3 * (1 - alive * 0.6)
+      const cx = W / 2 + Math.sin(t * 1.2) * W * 0.018 * alive
+      const cy = lerp(-H * 0.95, H * 0.115, down) - up * H * 1.35
+      const tilt = beat(t, 0.4) * 0.17 * alive
+      const ctrl = (x, y) => [cx + (x * Math.cos(tilt) - y * Math.sin(tilt)) * q, cy + (x * Math.sin(tilt) + y * Math.cos(tilt)) * q]
 
-      const w = t * 4
-      const lean = Math.sin(t * 2.2 + 0.5) * 0.12 * alive
-      const hop = -Math.abs(Math.sin(w * 0.5)) * 14 * sc * alive
-      const hip = P(cx + Math.sin(t * 1.1) * 30 * sc * alive, baseY + 290 * sc + hop)
-      const neck = P(hip[0] + Math.sin(lean) * 70 * sc, hip[1] - Math.cos(lean) * 70 * sc)
-      const head = P(neck[0] + Math.sin(lean) * 26 * sc, neck[1] - Math.cos(lean) * 26 * sc)
-      const hr = 20 * sc
-      const arm = (side) => {
-        const sh = P(neck[0] + side * 19 * sc, neck[1] + 4 * sc)
-        const a = side * (0.35 + 0.9 * Math.sin(w + (side > 0 ? 2.2 : 0)) * alive)
-        const b = a + side * 0.5 * Math.sin(w + 1) * alive
-        const el = P(sh[0] + Math.sin(a) * 46 * sc, sh[1] + Math.cos(a) * 46 * sc)
-        const hd = P(el[0] + Math.sin(b) * 44 * sc, el[1] + Math.cos(b) * 44 * sc)
-        return [sh, el, hd]
+      const kick = Math.max(0, beat(t)) * alive
+      const kick2 = Math.max(0, -beat(t)) * alive
+      const hop = Math.abs(beat(t, 0.6)) * q * 0.2 * alive
+      const lean = limp * 0.4 + beat(t, 0.9) * 0.12 * alive
+      const neck = [cx + limp * q * 0.7 + beat(t, 0.5) * q * 0.16 * alive, cy + q * 2.95 - hop]
+      // точка тулуба в екранних координатах (тулуб нахилений навколо шиї)
+      const body = (x, y) => [neck[0] + (x * Math.cos(lean) - y * Math.sin(lean)) * q, neck[1] + (x * Math.sin(lean) + y * Math.cos(lean)) * q]
+      const limb = (side) => {
+        const sh = body(side * 0.4, 0.13)
+        const raise = side > 0 ? kick : kick2
+        const a = side * (0.16 + 0.35 * alive + 1.55 * raise) + limp * 0.8
+        const b = a + side * (0.1 + (0.95 + 0.5 * beat(t * 2, side)) * alive * (0.35 + raise * 0.75)) + limp * 0.5
+        const el = go(sh, a, 1.05 * q)
+        const hd = go(el, b, 1.12 * q)
+        const hp = body(side * 0.2, 1.36)
+        const k = side > 0 ? kick2 : kick
+        const c = side * (0.05 + 0.14 * alive + 0.72 * k) + limp * 0.7
+        const d = c - side * (0.95 * k) + limp * 0.6
+        const kn = go(hp, c, 1.05 * q)
+        return { sh, a, b, el, hd, hp, c, d, kn }
       }
-      const leg = (side) => {
-        const hp = P(hip[0] + side * 12 * sc, hip[1])
-        const a = 0.35 * Math.sin(w + (side > 0 ? Math.PI : 0) + 0.3) * alive
-        const b = a + 0.25 * Math.max(0, Math.sin(w + (side > 0 ? Math.PI : 0) - 0.6)) * alive
-        const kn = P(hp[0] + Math.sin(a) * 52 * sc, hp[1] + Math.cos(a) * 52 * sc)
-        const ft = P(kn[0] + Math.sin(b) * 52 * sc, kn[1] + Math.cos(b) * 52 * sc)
-        return [hp, kn, ft]
-      }
-      const aL = arm(-1)
-      const aR = arm(1)
-      const lL = leg(-1)
-      const lR = leg(1)
+      const L = limb(-1)
+      const Rr = limb(1)
+      const nod = lean * 0.4 + beat(t, 1.6) * 0.14 * alive + limp * 0.7
+      const crown = [neck[0] + Math.sin(nod) * q * 1.05, neck[1] - Math.cos(nod) * q * 1.05]
 
-      // нитки до контролера
-      ctx.strokeStyle = 'rgba(240,230,205,.8)'
-      ctx.lineWidth = 1.2
-      ctx.shadowColor = 'rgba(255,235,180,.7)'
-      ctx.shadowBlur = 5
-      const tie = (from, to) => {
+      // нитки
+      ctx.shadowColor = 'rgba(255,236,190,.9)'
+      ctx.shadowBlur = 6
+      ctx.strokeStyle = 'rgba(255,246,222,.85)'
+      ctx.lineWidth = Math.max(1, q * 0.014)
+      const tie = (a, b, slack = 0) => {
         ctx.beginPath()
-        ctx.moveTo(from[0], from[1])
-        ctx.lineTo(to[0], to[1])
+        ctx.moveTo(a[0], a[1])
+        ctx.quadraticCurveTo((a[0] + b[0]) / 2 + slack, (a[1] + b[1]) / 2 + Math.abs(slack), b[0], b[1])
         ctx.stroke()
       }
-      const headTop = P(head[0] - Math.sin(lean) * hr * 0.9, head[1] - Math.cos(lean) * hr * 0.9)
-      tie(ctrl(-14, 0), headTop)
-      tie(ctrl(14, 0), headTop)
-      tie(ctrl(-56, 0), aL[2])
-      tie(ctrl(56, 0), aR[2])
-      tie(ctrl(-32, 18), lL[1])
-      tie(ctrl(32, 18), lR[1])
+      const top = ctrl(0, -0.2)
+      tie([top[0], -20], top)
+      tie(ctrl(-0.6, 0.45), L.kn, q * 0.25 * kick2)
+      tie(ctrl(0.6, 0.45), Rr.kn, -q * 0.25 * kick)
       ctx.shadowBlur = 0
 
-      // мотузка вгору й контролер
-      const top = ctrl(0, 0)
-      ctx.strokeStyle = 'rgba(200,185,150,.85)'
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.moveTo(top[0], top[1])
-      ctx.lineTo(top[0], -10)
-      ctx.stroke()
-      for (const [a, b, wd] of [[-60, 60, 7], [-36, 36, 6]]) {
-        const y = wd === 7 ? 0 : 18
-        const p1 = ctrl(a, y)
-        const p2 = ctrl(b, y)
-        ctx.lineCap = 'round'
-        ctx.strokeStyle = '#2a1b0c'
-        ctx.lineWidth = wd * sc + 3
-        ctx.beginPath()
-        ctx.moveTo(p1[0], p1[1])
-        ctx.lineTo(p2[0], p2[1])
-        ctx.stroke()
-        ctx.strokeStyle = '#b98a4a'
-        ctx.lineWidth = wd * sc
-        ctx.stroke()
+      // тіло: ноги, тулуб, голова, руки
+      ctx.shadowColor = 'rgba(0,0,0,.6)'
+      ctx.shadowBlur = q * 0.12
+      for (const [l, s] of [[L, -1], [Rr, 1]]) {
+        put(ctx, 'shin', l.kn[0], l.kn[1], q, -l.d, s)
+        put(ctx, 'leg', l.hp[0], l.hp[1], q, -l.c, s)
       }
-      const a1 = ctrl(0, 0)
-      const a2 = ctrl(0, 18)
-      limb(ctx, [a1, a2], 4 * sc)
-
-      // тіло
-      ctx.shadowColor = 'rgba(0,0,0,.5)'
-      ctx.shadowBlur = 10
-      limb(ctx, lL, 9 * sc)
-      limb(ctx, lR, 9 * sc)
-      limb(ctx, aL, 8 * sc)
-      limb(ctx, aR, 8 * sc)
+      put(ctx, 'body', neck[0], neck[1], q, lean)
+      put(ctx, 'head', neck[0], neck[1] + q * 0.04, q, nod)
+      for (const [l, s] of [[L, -1], [Rr, 1]]) {
+        put(ctx, 'fore', l.el[0], l.el[1], q, -l.b, -s)
+        put(ctx, 'arm', l.sh[0], l.sh[1], q, -l.a, s)
+      }
+      ctx.shadowColor = 'rgba(255,236,190,.9)'
+      ctx.shadowBlur = 6
+      tie(ctrl(-0.28, 0.12), crown)
+      tie(ctrl(0.28, 0.12), crown)
+      tie(ctrl(-1.06, 0.12), L.hd, -q * 0.3 * kick2)
+      tie(ctrl(1.06, 0.12), Rr.hd, q * 0.3 * kick)
+      ctx.shadowBlur = q * 0.15
+      ctx.shadowColor = 'rgba(0,0,0,.6)'
+      put(ctx, 'cross', cx, cy, q, tilt)
       ctx.shadowBlur = 0
-      ctx.lineCap = 'round'
-      ctx.strokeStyle = '#2a1b0c'
-      ctx.lineWidth = 27 * sc
-      ctx.beginPath()
-      ctx.moveTo(hip[0], hip[1])
-      ctx.lineTo(neck[0], neck[1])
-      ctx.stroke()
-      ctx.strokeStyle = '#7a1f33'
-      ctx.lineWidth = 23 * sc
-      ctx.stroke()
-      ctx.strokeStyle = '#e3b85a'
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.moveTo(hip[0], hip[1])
-      ctx.lineTo(neck[0], neck[1])
-      ctx.stroke()
-      for (const j of [aL[1], aR[1], lL[1], lR[1], aL[2], aR[2], lL[2], lR[2]]) joint(ctx, j, 4.5 * sc)
 
-      // голова
-      ctx.save()
-      ctx.translate(head[0], head[1])
-      ctx.rotate(lean)
-      ctx.fillStyle = '#efe3cc'
-      ctx.strokeStyle = '#2a1b0c'
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.arc(0, 0, hr, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.stroke()
-      ctx.fillStyle = '#1b1b2a'
-      ctx.beginPath()
-      ctx.arc(-hr * 0.35, -hr * 0.1, hr * 0.1, 0, Math.PI * 2)
-      ctx.arc(hr * 0.35, -hr * 0.1, hr * 0.1, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.fillStyle = 'rgba(200,60,60,.45)'
-      ctx.beginPath()
-      ctx.arc(-hr * 0.55, hr * 0.25, hr * 0.14, 0, Math.PI * 2)
-      ctx.arc(hr * 0.55, hr * 0.25, hr * 0.14, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.strokeStyle = '#2a1b0c'
-      ctx.lineWidth = 1.6
-      ctx.beginPath()
-      ctx.arc(0, hr * 0.15, hr * 0.38, 0.2, Math.PI - 0.2)
-      ctx.stroke()
-      // капелюх
-      ctx.fillStyle = '#1b1b2a'
-      ctx.strokeStyle = '#e3b85a'
-      ctx.lineWidth = 1.5
-      ctx.fillRect(-hr * 0.8, -hr * 1.0, hr * 1.6, hr * 0.28)
-      ctx.strokeRect(-hr * 0.8, -hr * 1.0, hr * 1.6, hr * 0.28)
-      ctx.fillRect(-hr * 0.5, -hr * 1.75, hr, hr * 0.8)
-      ctx.strokeRect(-hr * 0.5, -hr * 1.75, hr, hr * 0.8)
-      ctx.restore()
+      // золота стружка сиплеться в танці
+      ctx.globalCompositeOperation = 'lighter'
+      for (const c of chips) {
+        const v = t - c.d
+        if (v < 0 || v > 1.5) continue
+        ctx.globalAlpha = Math.sin((v / 1.5) * Math.PI) * 0.9
+        ctx.fillStyle = '#ffd98a'
+        ctx.save()
+        ctx.translate(c.x + Math.sin(v * 3 + c.ph) * q * 0.3, H * 0.42 + v * c.v * 2.4)
+        ctx.rotate(v * 4 + c.ph)
+        ctx.fillRect(-c.s, -c.s * 0.3, c.s * 2, c.s * 0.6)
+        ctx.restore()
+      }
+      ctx.globalAlpha = 1
+      ctx.globalCompositeOperation = 'source-over'
     },
   }
 }
 
-const SCENES = { cards: cardsScene, qi: qiScene, strings: stringsScene, soul: soulScene, beast: beastScene, blood: bloodScene }
+export const SCENES = { cards: cardsScene, qi: qiScene, strings: stringsScene, soul: soulScene, beast: beastScene, blood: bloodScene, fire: demonScene }
 
 export function ClassIntro({ kind }) {
-  return <SceneCanvas make={SCENES[kind]} />
+  return <SceneCanvas make={SCENES[kind]} look={LOOK[kind]} />
 }
 
 /* Дрібні частинки поверх картинки (CSS) */
-const AMB = { qi: 10, cards: 5, strings: 7, soul: 9, beast: 10, blood: 9 }
+const AMB = { qi: 10, cards: 5, strings: 7, soul: 9, beast: 10, blood: 9, fire: 14 }
 export function Ambient({ kind }) {
   const n = AMB[kind] || 0
   const R = rng(kind.length * 97 + n)

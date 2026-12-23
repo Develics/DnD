@@ -1,30 +1,40 @@
-// Вкладка «Міста» в бібліотеці Майстра гри: жителі міст із citiesData.js, яких можна поставити на карту.
+// Вкладка «Міста» в бібліотеці Майстра гри: жителі всіх міст (worldCities.js), яких можна поставити на карту.
 import { memo, useState } from 'react'
-import { CITIES, NPCS, npcRef } from './citiesData'
-import { cityImg } from './cityImgs'
+import { CITIES, NPCS, npcRef } from './worldCities'
+import { cityBust, cityImg } from './cityImgs'
 import { Face } from './gmShared'
 
 export const NPC_COLOR = '#4fb8a0'
 export const npcInfo = (ref, l) => {
   const p = NPCS.get(ref)
-  return p ? { name: p[l].name, src: cityImg(p.city.id, p.id, 't'), emoji: '🏘️', ring: NPC_COLOR, tc: NPC_COLOR } : null
+  return p ? { name: p[l].name, src: cityImg(p.city.id, p.id, 't'), bust: cityBust(p.city.id, p.id), emoji: p.city.dot ? p[l].name.replace(/[«"]/g, '')[0] : '🏘️', ring: NPC_COLOR, tc: NPC_COLOR } : null
 }
 
 export const CityList = memo(function CityList({ l, t, placed, onToggle, onDrag }) {
-  const [shut, setShut] = useState(() => new Set())
+  const [opened, setOpened] = useState(() => new Set())
+  const [q, setQ] = useState('')
   const [info, setInfo] = useState(null)
   const T = t.towns
   const fold = (id) =>
-    setShut((s) => {
+    setOpened((s) => {
       const n = new Set(s)
       if (!n.delete(id)) n.add(id)
       return n
     })
+  // пошук за містом, землею, ім’ям чи роллю; знайдені міста розгортаються самі
+  const w = q.trim().toLowerCase()
+  const has = (s) => s.toLowerCase().includes(w)
+  const list = CITIES.map((c) => {
+    if (!w || has(`${c.uk.name} ${c.ru.name} ${c[l].land}`)) return { c, people: c.people }
+    return { c, people: c.people.filter((p) => has(`${p.uk.name} ${p.ru.name} ${p[l].role} ${p.race?.[l] || ''}`)) }
+  }).filter((x) => x.people.length)
   return (
     <>
       <p className="gm-hint">{T.hint}</p>
-      {CITIES.map((c) => {
-        const open = !shut.has(c.id)
+      <input className="gm-npc-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={T.find} aria-label={T.find} />
+      {!list.length && <p className="gm-hint">{T.none}</p>}
+      {list.map(({ c, people }) => {
+        const open = !!w || opened.has(c.id)
         const on = c.people.filter((p) => placed.has(npcRef(c.id, p.id))).length
         return (
           <section key={c.id} className="gm-city">
@@ -36,7 +46,7 @@ export const CityList = memo(function CityList({ l, t, placed, onToggle, onDrag 
             </button>
             {open && (
               <div className="gm-clist" role="list">
-                {c.people.map((p) => {
+                {people.map((p) => {
                   const ref = npcRef(c.id, p.id)
                   const sel = placed.has(ref)
                   return (

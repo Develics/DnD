@@ -5,7 +5,14 @@ import './i18n'
 import Gods from './Gods'
 import DiceTray from './DiceTray'
 import { newGods } from './godsData'
-import { Artifacts, Weapons, Worlds } from './Showcase'
+import { Armor, Artifacts, Weapons, Worlds } from './Showcase'
+import Casino from './Casino'
+import SiteSearch from './SiteSearch'
+import { AuctionIcon } from './AuctionBanner'
+import Die3D from './Die3D'
+import HeroFog from './HeroFog'
+import './tilt'
+import './cardfx.css'
 import Pets from './Pets'
 import Classes, { Races } from './Classes'
 
@@ -23,16 +30,18 @@ const EMBERS = Array.from({ length: 30 }, () => ({
   drift: (Math.random() - 0.5) * 140,
 }))
 
-const SECTIONS = ['gods', 'new-gods', 'artifacts', 'weapons', 'worlds', 'pets', 'classes', 'races']
+const SECTIONS = ['gods', 'new-gods', 'artifacts', 'weapons', 'armor', 'worlds', 'pets', 'classes', 'races', 'casino']
 const NAV = [
   ['gods', 'nav.gods'],
   ['new-gods', 'nav.newGods'],
   ['artifacts', 'nav.artifacts'],
   ['weapons', 'nav.weapons'],
+  ['armor', 'nav.armor'],
   ['worlds', 'nav.worlds'],
   ['pets', 'nav.pets'],
   ['classes', 'nav.classes'],
   ['races', 'nav.races'],
+  ['casino', 'nav.casino'],
   ['dice', 'nav.dice'],
 ]
 
@@ -63,24 +72,27 @@ function LangSwitch() {
   )
 }
 
+const ROLL_MS = 1350
+// дим на головному екрані (HeroFog.jsx) відгукується на кидок
+const wave = (n) => window.dispatchEvent(new CustomEvent('d20', { detail: n }))
+
 function D20() {
   const { t } = useTranslation()
-  const [n, setN] = useState(20)
-  const [spin, setSpin] = useState(0)
+  const [die, setDie] = useState({ n: 20, id: 0 })
   const [rolling, setRolling] = useState(false)
+  const rollTimer = useRef(null)
+  const n = die.n
 
+  // Число вирішується одразу, а кубик докочується саме до нього
   const roll = () => {
     if (rolling) return
     setRolling(true)
-    setSpin((s) => s + 720)
-    let i = 0
-    const id = setInterval(() => {
-      setN(Math.ceil(Math.random() * 20))
-      if (++i > 12) {
-        clearInterval(id)
-        setRolling(false)
-      }
-    }, 70)
+    const got = Math.ceil(Math.random() * 20)
+    setDie((d) => ({ n: got, id: d.id + 1 }))
+    rollTimer.current = setTimeout(() => {
+      setRolling(false)
+      if (got === 20 || got === 1) wave(got)
+    }, ROLL_MS)
   }
 
   // Press and hold for 5 seconds: opens the tray with all dice. A short click still rolls the d20.
@@ -115,7 +127,13 @@ function D20() {
     setTray(false)
   }
 
-  useEffect(() => () => clearTimeout(holdTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(holdTimer.current)
+      clearTimeout(rollTimer.current)
+    },
+    []
+  )
 
   return (
     <div className="dice" id="dice">
@@ -129,38 +147,14 @@ function D20() {
           onPointerCancel={endHold}
           onContextMenu={(e) => e.preventDefault()}
           aria-label={t('roll')}
-          animate={{ rotate: spin, scale: rolling ? 1.12 : 1 }}
-          transition={{ duration: 0.9, ease: 'easeInOut' }}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.94 }}
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.95 }}
         >
-          <svg viewBox="0 0 100 100">
-            <defs>
-              <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#4a2a6e" />
-                <stop offset="1" stopColor="#170c2a" />
-              </linearGradient>
-            </defs>
-            <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" fill="url(#face)" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-            {/* Light and shade on the faces (light comes from the top left): the die looks like a faceted crystal */}
-            <g stroke="none" aria-hidden="true">
-              <polygon points="50,4 10,27 50,24" fill="#fff" fillOpacity=".13" />
-              <polygon points="10,27 50,24 23,68" fill="#fff" fillOpacity=".07" />
-              <polygon points="50,4 90,27 50,24" fill="#fff" fillOpacity=".04" />
-              <polygon points="10,27 23,68 10,73" fill="#fff" fillOpacity=".05" />
-              <polygon points="90,27 50,24 77,68" fill="#000" fillOpacity=".12" />
-              <polygon points="90,27 77,68 90,73" fill="#000" fillOpacity=".22" />
-              <polygon points="23,68 77,68 50,96" fill="#000" fillOpacity=".16" />
-              <polygon points="77,68 90,73 50,96" fill="#000" fillOpacity=".28" />
-            </g>
-            <polygon points="50,24 77,68 23,68" fill="none" stroke="currentColor" strokeWidth="1.2" />
-            <path d="M50 4V24M10 27L50 24L90 27M90 27L77 68L90 73M77 68L50 96L23 68M23 68L10 73M10 27L23 68" fill="none" stroke="currentColor" strokeWidth="1" opacity=".7" />
-            <text x="50" y="58" textAnchor="middle" fontSize="22" fill="currentColor">{n}</text>
-          </svg>
+          <Die3D sides={20} value={n} rollId={die.id} idle dur={ROLL_MS} room={1.7} onHit={(k) => k === 1 && wave(0)} tone={rolling || !die.id ? '' : n === 20 ? 'crit' : n === 1 ? 'fail' : ''} />
         </motion.button>
       </div>
       <p className="verdict" aria-live="polite">
-        {!rolling && n === 20 ? t('crit') : !rolling && n === 1 ? t('fail') : t('hint')}
+        {!rolling && die.id > 0 && n === 20 ? t('crit') : !rolling && n === 1 ? t('fail') : t('hint')}
       </p>
       <p className="hold-hint">{t('hold')}</p>
       <DiceTray open={tray} onClose={closeTray} />
@@ -249,6 +243,10 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <div className="top-tools">
+          <SiteSearch />
+          <AuctionIcon />
+        </div>
         <LangSwitch />
         <button className="menu-btn" aria-expanded={menu} aria-controls="site-nav" aria-label={t('nav.menu')} onClick={() => setMenu((m) => !m)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -259,6 +257,7 @@ export default function App() {
 
       <main className="page" key={i18n.language} id="main">
         <section className="hero">
+          <HeroFog />
           <motion.div className="hero-text" variants={stagger} initial="hidden" animate="show">
             <motion.h1 variants={rise}>{t('title')}</motion.h1>
             <motion.p variants={rise}>{t('text')}</motion.p>
@@ -271,10 +270,12 @@ export default function App() {
         <Gods list={newGods} anchor="new-gods" titleKey="newTitle" />
         <Artifacts />
         <Weapons />
+        <Armor />
         <Worlds />
         <Pets />
         <Classes />
         <Races />
+        <Casino />
 
         <footer className="foot">
           <div className="foot-orn" aria-hidden="true" />

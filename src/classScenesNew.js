@@ -347,3 +347,109 @@ export function bloodScene(W, H) {
     },
   }
 }
+
+/* ───────────── Демон ───────────── */
+export function demonScene(W, H) {
+  const R = rng(131)
+  const cx = W / 2
+  const cy = H * 0.52
+  const S = Math.min(W, H)
+  const OPEN = 1.35
+  const floor = Array.from({ length: 90 }, () => ({ x: R() * W, v: H * (0.25 + R() * 0.55), s: S * (0.02 + R() * 0.05), d: R() * 2.2, ph: R() * TAU, l: 0.7 + R() * 0.8 }))
+  const orb = Array.from({ length: 60 }, () => ({ a: R() * TAU, r: R(), w: 2 + R() * 4, s: S * (0.02 + R() * 0.045) }))
+  const burst = Array.from({ length: 80 }, () => ({ a: R() * TAU, v: S * (0.35 + R() * 1.1), s: S * (0.008 + R() * 0.02) }))
+  // одне перетинчасте крило: k = 0 складене … 1 розгорнуте
+  function wing(ctx, side, k) {
+    const L = S * 0.62
+    const tip = (i) => {
+      const a = lerp(-1.45, [-1.02, -0.52, -0.08, 0.34][i], k)
+      return [side * Math.cos(a) * L * [1.06, 1.12, 0.96, 0.72][i] * lerp(0.35, 1, k), Math.sin(a) * L * [1, 1.02, 0.9, 0.7][i]]
+    }
+    const el = [side * S * 0.16 * lerp(0.4, 1, k), -S * 0.3 * lerp(1.1, 1, k)]
+    ctx.beginPath()
+    ctx.moveTo(side * S * 0.02, 0)
+    ctx.quadraticCurveTo(side * S * 0.05, -S * 0.2, ...el)
+    const t0 = tip(0)
+    ctx.quadraticCurveTo((el[0] + t0[0]) / 2, (el[1] + t0[1]) / 2 - S * 0.07, ...t0)
+    for (let i = 0; i < 3; i++) {
+      const a = tip(i)
+      const b = tip(i + 1)
+      ctx.quadraticCurveTo((a[0] + b[0]) / 2 * 0.74 + el[0] * 0.2, (a[1] + b[1]) / 2 * 0.74 + el[1] * 0.2, ...b)
+    }
+    ctx.quadraticCurveTo(side * S * 0.16, S * 0.1, side * S * 0.02, S * 0.1)
+    ctx.closePath()
+    ctx.fillStyle = 'rgba(12,4,8,.92)'
+    ctx.shadowColor = '#ff5a1a'
+    ctx.shadowBlur = 34
+    ctx.fill()
+    ctx.shadowBlur = 0
+    ctx.strokeStyle = 'rgba(255,120,50,.85)'
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(255,90,40,.4)'
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath()
+      ctx.moveTo(...el)
+      ctx.lineTo(...tip(i))
+      ctx.stroke()
+    }
+  }
+  return {
+    dur: 3.9,
+    draw(ctx, t) {
+      const env = clamp(t / 0.3) * (1 - clamp((t - 3.1) / 0.8))
+      const b = t - OPEN
+      // темний силует крил
+      const k = easeOut(clamp(b / 0.75))
+      if (b > -0.25) {
+        const flap = Math.sin(clamp((b - 0.8) / 2) * TAU * 1.5) * 0.09
+        ctx.save()
+        ctx.globalAlpha = env * clamp((b + 0.25) / 0.3)
+        ctx.translate(cx, cy + S * 0.05 - k * S * 0.03)
+        wing(ctx, -1, clamp(k + flap))
+        wing(ctx, 1, clamp(k + flap))
+        ctx.restore()
+      }
+      ctx.globalCompositeOperation = 'lighter'
+      // полум’я знизу
+      for (const f of floor) {
+        const u = (t - f.d * 0.35 + 9) % f.l
+        const p = u / f.l
+        const x = f.x + Math.sin(u * 7 + f.ph) * 14 * p
+        drawGlow(ctx, p < 0.35 ? 'orange' : 'red', x, H + 10 - f.v * p * 0.8, f.s * (1.7 - p), env * (1 - p) * 0.75)
+      }
+      // вогняна куля збирається в центрі
+      const grow = easeInOut(clamp(t / OPEN))
+      const hide = 1 - clamp(b / 0.3)
+      if (hide > 0) {
+        const r = S * 0.13 * grow
+        drawGlow(ctx, 'orange', cx, cy, r * 2.4, 0.9 * hide)
+        for (const o of orb) {
+          const a = o.a + t * o.w
+          const rr2 = r * (0.3 + o.r * 0.85)
+          drawGlow(ctx, o.r > 0.5 ? 'red' : 'orange', cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2 * 0.9, o.s * grow, 0.55 * hide)
+        }
+        drawGlow(ctx, 'white', cx, cy, r * 0.8, 0.8 * hide)
+      }
+      if (b > 0) {
+        drawGlow(ctx, 'orange', cx, cy, S * (0.25 + b * 1.5), (1 - clamp(b / 0.7)) * 0.95)
+        ctx.strokeStyle = `rgba(255,150,60,${0.9 * (1 - clamp(b / 0.9))})`
+        ctx.lineWidth = 6
+        ctx.beginPath()
+        ctx.arc(cx, cy, easeOut(clamp(b / 0.9)) * S * 0.7, 0, TAU)
+        ctx.stroke()
+        for (const p of burst) {
+          const d = p.v * easeOut(clamp(b / 1.5))
+          drawGlow(ctx, 'orange', cx + Math.cos(p.a) * d, cy + Math.sin(p.a) * d + 90 * b * b, p.s, 1 - clamp(b / 1.5))
+        }
+        // очі в темряві
+        const eye = clamp((b - 0.35) / 0.3) * env
+        for (const s of [-1, 1]) {
+          drawGlow(ctx, 'red', cx + s * S * 0.035, cy - S * 0.09, S * 0.035, eye)
+          drawGlow(ctx, 'white', cx + s * S * 0.035, cy - S * 0.09, S * 0.01, eye)
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over'
+    },
+  }
+}

@@ -18,16 +18,6 @@
 .w-modal h3 { font: 400 2.6rem 'Forum', serif; color: var(--gold); text-align: center; }
 .w-tag { text-align: center; color: var(--muted); font-style: italic; margin-bottom: 22px; }
 
-/* Map: click to zoom */
-.w-map {
-  margin-bottom: 40px; overflow: auto; max-height: 72vh; cursor: zoom-in;
-  border: 1px solid #d9a44166; border-radius: 10px; background: #0b1a2a;
-  scrollbar-width: thin; scrollbar-color: var(--gold-deep) transparent;
-}
-.w-map > img { display: block; width: 100%; transition: width .4s ease; }
-.w-map.zoom { cursor: zoom-out; }
-.w-map.zoom > img { width: 230%; }
-
 /* Story */
 .w-story { max-width: 68ch; margin: 0 auto 48px; }
 .w-h { font: 400 2rem 'Forum', serif; color: var(--gold); text-align: center; margin-bottom: 18px; }
@@ -76,5 +66,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .w-map > img, .w-avatar { transition: none; }
+  .w-avatar { transition: none; }
 }

@@ -52,6 +52,7 @@ a { color: inherit; text-decoration: none; }
   background: #120b1ff5;
   border-bottom: 1px solid var(--line-strong);
 }
+.brand, .top nav a { white-space: nowrap; }
 .brand { font-size: 1.5rem; color: var(--gold); letter-spacing: .02em; }
 .top nav { display: flex; gap: 28px; margin-left: auto; color: var(--muted); }
 .top nav a { position: relative; padding: 6px 0; transition: color .2s; }
@@ -78,7 +79,7 @@ a { color: inherit; text-decoration: none; }
   transition: top .15s ease-out;
 }
 .skip:focus { top: 12px; }
-.lang { display: flex; border: 1px solid var(--gold-deep); border-radius: 999px; overflow: hidden; }
+.lang { flex: none; display: flex; border: 1px solid var(--gold-deep); border-radius: 999px; overflow: hidden; }
 .lang button {
   background: none; border: 0; color: var(--muted); cursor: pointer;
   padding: 6px 16px; font-size: 1rem; transition: background .25s, color .25s;
@@ -116,14 +117,15 @@ a { color: inherit; text-decoration: none; }
 @keyframes float { 50% { transform: translateY(-14px); } }
 .d20 {
   display: block; width: clamp(210px, 28vw, 330px); background: none; border: 0;
-  color: var(--gold); cursor: pointer; filter: drop-shadow(0 0 34px #d9a44155);
+  color: var(--gold); cursor: pointer; position: relative; aspect-ratio: 1; border-radius: 50%;
 }
+/* Об’ємний кубик (canvas) більший за кнопку: місце для підскоків та іскор */
+.d20 .die3d { position: absolute; left: 50%; top: 50%; width: 160%; transform: translate(-50%, -50%); pointer-events: none; }
+.d20::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, #ffd36e66, #d9a44122 45%, transparent 70%); opacity: .55; transform: scale(1.1); }
 .d20 { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* While the die is held, its glow slowly charges up (5 s, then the dice tray opens) */
-.d20.holding { animation: charge 5s linear forwards; }
-@keyframes charge { to { filter: drop-shadow(0 0 70px #ffd36ef0); } }
-.d20 svg { width: 100%; display: block; overflow: visible; }
-.d20 text { font-family: 'Forum', serif; }
+.d20.holding::before { animation: charge 5s linear forwards; }
+@keyframes charge { to { opacity: 1; transform: scale(1.75); background: radial-gradient(circle, #fff1c4, #ffd36ecc 30%, #d9a44155 55%, transparent 70%); } }
 .verdict { min-height: 1.7em; color: var(--gold); font-style: italic; text-align: center; }
 .hold-hint { margin-top: -10px; font-size: .875rem; line-height: 1.4; color: var(--muted); text-align: center; }
 
@@ -147,7 +149,6 @@ footer { padding: 40px 6vw 60px; text-align: center; color: var(--muted); font-s
   .hero { grid-template-columns: 1fr; text-align: center; padding-top: 110px; }
   .hero p { margin-left: auto; margin-right: auto; }
   .top { padding: 12px 5vw; gap: 12px; }
-  .lang { margin-left: auto; }
   .menu-btn { display: grid; }
   .top nav {
     display: none; position: absolute; top: 100%; left: 0; right: 0; margin: 0; gap: 0;
@@ -165,7 +166,7 @@ footer { padding: 40px 6vw 60px; text-align: center; color: var(--muted); font-s
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ember, .float, .page, .d20.holding { animation: none; }
+  .ember, .float, .page, .d20.holding::before { animation: none; }
   .top nav a::after, .skip { transition: none; }
   html { scroll-behavior: auto; }
 }

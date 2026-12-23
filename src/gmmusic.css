@@ -1,0 +1,52 @@
+/* Музика «Майстра гри»: плейлист за посиланнями, керування й плаваюче віконце з відео */
+.gm-mu-add { display: flex; gap: 5px; margin-top: 8px; }
+.gm-mu-add input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; color: #eee; font-size: 11.5px; background: #1d1d1d; border: 1px solid #111; border-radius: 3px; }
+.gm-mu-add input:focus { border-color: var(--ac2, #2d8ceb); outline: none; }
+.gm-mu-add .gm-btn { flex: none; padding: 0 10px; }
+.gm-mu-err { margin-top: 5px; color: #ffb0a4; font-size: 11px; line-height: 1.35; }
+.gm-mu-list { max-height: 168px; margin-top: 6px; overflow-y: auto; list-style: none; background: #242424; border: 1px solid #161616; border-radius: 3px; scrollbar-width: thin; }
+.gm-mu-list li { display: flex; align-items: center; border-bottom: 1px solid #1b1b1b; }
+.gm-mu-list li:last-child { border-bottom: 0; }
+.gm-mu-list li.none { padding: 10px; color: #8f8f8f; font-size: 11px; font-style: italic; }
+.gm-mu-list li.on { background: #1b4f8f66; }
+.gm-mu-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 5px 6px; text-align: left; color: #cfcfcf; font-size: 11.5px; background: none; border: 0; }
+.gm-mu-row:hover { color: #fff; background: #ffffff0d; }
+.gm-mu-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-mu-row .gm-eq { position: static; flex: none; }
+.gm-mu-k { flex: none; display: grid; place-items: center; width: 20px; height: 16px; color: #fff; font-size: 9px; font-style: normal; background: #c4302b; border-radius: 4px; }
+.gm-mu-k.ytl { background: #8a1f1b; font-size: 12px; } .gm-mu-k.sc { background: #f26f23; font-size: 11px; } .gm-mu-k.file { background: #4a78b8; font-size: 11px; }
+.gm-mu-b { flex: none; width: 20px; height: 24px; padding: 0; color: #888; font-size: 11px; background: none; border: 0; }
+.gm-mu-b:hover { color: #fff; }
+.gm-mu-ctl { display: flex; align-items: center; gap: 4px; margin-top: 7px; }
+.gm-mu-ctl button { flex: none; width: 25px; height: 24px; padding: 0; font-size: 11px; background: #444; border: 1px solid #1c1c1c; border-radius: 3px; }
+.gm-mu-ctl button.big { width: 34px; color: #fff; background: linear-gradient(#2d8ceb, #1473e6); }
+.gm-mu-ctl button:hover:not(:disabled) { filter: brightness(1.2); }
+.gm-mu-ctl button:disabled { opacity: .35; }
+.gm-mu-ctl input, .gm-mu-time input, .gm-mu-gv input { flex: 1; min-width: 0; accent-color: var(--ac2, #2d8ceb); }
+.gm-mu-time { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: #9a9a9a; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.gm-mu-share { display: grid; gap: 2px; margin-top: 7px; padding: 6px 8px; background: #2c2c2c; border: 1px solid #1c1c1c; border-radius: 4px; }
+.gm-mu-share.on { background: #16361f; border-color: #2f7a45; }
+.gm-mu-share small { padding-left: 20px; color: #a8a8a8; font-size: 10.5px; line-height: 1.35; }
+.gm-mu-share.on small { color: #9fe0b0; }
+.gm-mu-share small button { padding: 0; color: #7ab8ff; font-size: inherit; text-decoration: underline; background: none; border: 0; }
+
+/* віконце з відео */
+.gm-mu-dock { position: absolute; left: 14px; bottom: 34px; z-index: 30; display: none; width: 276px; overflow: hidden; color: #eee; background: #1b1b1bf2; border: 1px solid #d9a44166; border-radius: 10px; box-shadow: 0 12px 34px #000a; }
+.gm-mu-dock.show, .gm-mu-dock.with:has(.gm-mu-guest) { display: block; }
+.gm-mu-video { display: none; width: 100%; height: 200px; background: #000; }
+.gm-mu-dock.show .gm-mu-video { display: block; }
+.gm-mu-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.gm-mu-cap { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; font-size: 11.5px; }
+.gm-mu-cap span { flex: 1; min-width: 0; overflow: hidden; color: #ffe08a; text-overflow: ellipsis; white-space: nowrap; }
+.gm-mu-cap button { flex: none; width: 24px; height: 20px; padding: 0; background: #444; border: 1px solid #1c1c1c; border-radius: 3px; }
+.gm-mu-dock.min { width: 230px; }
+.gm-mu-dock.min .gm-mu-video { position: relative; float: left; width: 72px; height: 52px; overflow: hidden; }
+.gm-mu-dock.min .gm-mu-video iframe { width: 288px; height: 208px; transform: scale(.25); transform-origin: 0 0; }
+.gm-mu-dock.min .gm-mu-cap { min-height: 52px; }
+.gm-mu-guest { clear: both; padding: 0 10px 8px; }
+.gm-mu-gv { display: flex; align-items: center; gap: 6px; }
+.gm-mu-gv button { flex: none; width: 28px; height: 26px; padding: 0; font-size: 13px; background: none; border: 0; }
+.gm-mu-gv small { color: #9a9a9a; font-size: 10px; }
+.gm-mu-guest .gm-btn.gold { height: 34px; margin: 2px 0 6px; }
+.gm-canvas > .gm-mu-dock { left: 34px; bottom: 14px; }
+@media (max-width: 760px) { .gm-mu-dock { left: 8px; bottom: 40px; width: 230px; } .gm-mu-video { height: 200px; } }

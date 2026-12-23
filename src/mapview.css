@@ -1,0 +1,23 @@
+/* Карта світу з перетягуванням і наближенням (MapView.jsx) */
+.mapv { width: min(100%, calc(76vh * 1.7917)); margin: 0 auto 40px; }
+.mapv-box {
+  position: relative; aspect-ratio: 2752 / 1536; overflow: hidden; cursor: zoom-in; user-select: none; -webkit-user-select: none;
+  border: 1px solid #d9a44166; border-radius: 10px; background: #0b1a2a; touch-action: pan-y; outline: none;
+}
+.mapv-box:focus-visible { border-color: var(--gold); box-shadow: 0 0 0 3px #d9a44133; }
+.mapv-box.near { cursor: grab; }
+.mapv-box.free { touch-action: none; }
+.mapv-box.drag, .mapv-box.drag * { cursor: grabbing !important; }
+.mapv-in { position: absolute; left: 0; top: 0; width: 100%; transform-origin: 0 0; }
+.mapv-in.moving { will-change: transform; }
+.mapv-btns { position: absolute; right: 12px; bottom: 12px; z-index: 8; display: grid; gap: 6px; }
+.mapv-btns button {
+  width: 44px; height: 44px; padding: 0; color: var(--gold); font: 400 1.6rem/1 sans-serif; cursor: pointer;
+  background: #120b1fe6; border: 1px solid var(--gold-deep); border-radius: 10px; box-shadow: 0 4px 14px #0009; transition: background .2s, color .2s, opacity .2s;
+}
+.mapv-btns button:hover:not(:disabled) { color: var(--night); background: var(--gold); }
+.mapv-btns button:disabled { opacity: .45; cursor: default; }
+.mapv-hint { margin-top: 10px; color: var(--muted); font-size: 1.1rem; font-style: italic; text-align: center; }
+.mapv-hint .coarse { display: none; }
+@media (pointer: coarse) { .mapv-hint .fine { display: none; } .mapv-hint .coarse { display: inline; } }
+@media (max-width: 700px) { .mapv-box { aspect-ratio: 1 / 1.05; } .mapv { width: 100%; margin-bottom: 26px; } }

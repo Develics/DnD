@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { useDialog } from './useDialog'
+import Die3D from './Die3D'
+import DiceTable from './DiceTable'
 import './dicetray.css'
 
 // Тексти цього вікна лежать тут, тому i18n.js міняти не треба
@@ -55,161 +57,9 @@ const MAX_EACH = 10
 const MOD_MIN = -20
 const MOD_MAX = 30
 
-// Усі кубики D&D. poly — контур у viewBox 100×100, lines — ребра, shade — світло й тінь на гранях,
-// (cx, cy) — де стоїть число, plate — темна «пластинка» під числом там, де ребра сходяться.
-const SHAPES = {
-  4: {
-    poly: '50,6 95,86 5,86',
-    lines: 'M50 6V62M5 86L50 62L95 86',
-    cx: 50,
-    cy: 67,
-    plate: 14,
-    fs: 24,
-    mcy: 66,
-    shade: [
-      ['50,6 5,86 50,62', '#fff', 0.12],
-      ['50,6 95,86 50,62', '#000', 0.18],
-      ['5,86 95,86 50,62', '#000', 0.08],
-    ],
-  },
-  6: {
-    poly: '50,6 90,28 90,72 50,94 10,72 10,28',
-    lines: 'M10 28L50 50L90 28M50 50V94',
-    cx: 50,
-    cy: 50,
-    plate: 17,
-    fs: 28,
-    shade: [
-      ['50,6 90,28 50,50 10,28', '#fff', 0.14],
-      ['50,50 90,28 90,72 50,94', '#000', 0.24],
-      ['10,28 50,50 50,94 10,72', '#000', 0.06],
-    ],
-  },
-  8: {
-    poly: '50,4 92,50 50,96 8,50',
-    lines: 'M50 27L71 50L50 73L29 50Z M50 4V27 M92 50H71 M50 96V73 M8 50H29',
-    cx: 50,
-    cy: 50,
-    plate: 0,
-    fs: 26,
-    shade: [
-      ['50,4 8,50 29,50 50,27', '#fff', 0.14],
-      ['50,4 92,50 71,50 50,27', '#000', 0.1],
-      ['50,96 92,50 71,50 50,73', '#000', 0.26],
-      ['50,96 8,50 29,50 50,73', '#000', 0.08],
-    ],
-  },
-  10: {
-    poly: '50,4 92,42 50,96 8,42',
-    lines: 'M8 42H92M50 4V42M8 42L50 62L92 42M50 62V96',
-    cx: 50,
-    cy: 52,
-    plate: 15,
-    fs: 24,
-    shade: [
-      ['50,4 8,42 50,42', '#fff', 0.14],
-      ['50,4 92,42 50,42', '#000', 0.08],
-      ['8,42 50,62 50,96', '#000', 0.06],
-      ['92,42 50,62 50,96', '#000', 0.26],
-    ],
-  },
-  12: {
-    poly: '50,4 95,36 78,90 22,90 5,36',
-    lines: 'M50 30L72 46L64 73L36 73L28 46Z M50 4V30 M95 36L72 46 M78 90L64 73 M22 90L36 73 M5 36L28 46',
-    cx: 50,
-    cy: 57,
-    plate: 0,
-    fs: 24,
-    mcy: 54,
-    shade: [
-      ['50,4 5,36 28,46 50,30', '#fff', 0.14],
-      ['50,4 95,36 72,46 50,30', '#000', 0.05],
-      ['95,36 78,90 64,73 72,46', '#000', 0.2],
-      ['78,90 22,90 36,73 64,73', '#000', 0.28],
-      ['22,90 5,36 28,46 36,73', '#000', 0.04],
-    ],
-  },
-  20: {
-    poly: '50,4 90,27 90,73 50,96 10,73 10,27',
-    lines: 'M50 24L77 68L23 68Z M50 4V24 M10 27L50 24L90 27 M90 27L77 68L90 73 M77 68L50 96L23 68 M23 68L10 73 M10 27L23 68',
-    cx: 50,
-    cy: 56,
-    plate: 0,
-    fs: 22,
-    shade: [
-      ['50,4 10,27 50,24', '#fff', 0.13],
-      ['10,27 50,24 23,68', '#fff', 0.07],
-      ['90,27 50,24 77,68', '#000', 0.12],
-      ['90,27 77,68 90,73', '#000', 0.22],
-      ['23,68 77,68 50,96', '#000', 0.16],
-      ['77,68 90,73 50,96', '#000', 0.28],
-    ],
-  },
-  100: { circle: true, ring: 33, cx: 50, cy: 50, plate: 0, fs: 22 },
-}
 const DICE = [4, 6, 8, 10, 12, 20, 100]
 
-// Один кубик. mini — спрощений (для результату), tone — crit/fail підсвічує натуральні 20 і 1
-function DieIcon({ sides, value, mini = false, tone = '' }) {
-  const s = SHAPES[sides]
-  const v = value ?? sides
-  const big = String(v).length > 2
-  const fs = mini ? (big ? 26 : 34) : big ? 20 : s.fs
-  const y = (mini ? (s.mcy ?? 50) : s.cy) + fs * 0.35
-  const face = tone === 'crit' ? 'url(#dt-hot)' : tone === 'fail' ? 'url(#dt-cold)' : 'url(#dt-face)'
-  const edge = tone === 'fail' ? '#ff8a7a' : 'url(#dt-edge)'
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-      {s.circle ? (
-        <circle cx="50" cy="50" r="44" fill={face} stroke={edge} strokeWidth="3" />
-      ) : (
-        <polygon points={s.poly} fill={face} stroke={edge} strokeWidth="3" strokeLinejoin="round" />
-      )}
-      {!mini && s.shade && (
-        <g stroke="none">
-          {s.shade.map(([p, c, o]) => (
-            <polygon key={p} points={p} fill={c} fillOpacity={o} />
-          ))}
-        </g>
-      )}
-      {!mini && s.ring && <circle cx="50" cy="50" r={s.ring} fill="none" stroke="currentColor" strokeWidth="1.2" opacity=".55" />}
-      {!mini && s.lines && <path d={s.lines} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" opacity=".6" />}
-      {!mini && s.plate > 0 && <circle cx={s.cx} cy={s.cy} r={s.plate} fill="#150b27" />}
-      <text x="50" y={y} textAnchor="middle" fontSize={fs} fill="currentColor">
-        {v}
-      </text>
-    </svg>
-  )
-}
-
-// Градієнти для всіх кубиків (малюються один раз)
-function Defs() {
-  return (
-    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="dt-face" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4a2a6e" />
-          <stop offset="1" stopColor="#170c2a" />
-        </linearGradient>
-        <linearGradient id="dt-hot" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8a5f16" />
-          <stop offset="1" stopColor="#3a2508" />
-        </linearGradient>
-        <linearGradient id="dt-cold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6e2630" />
-          <stop offset="1" stopColor="#220b12" />
-        </linearGradient>
-        <linearGradient id="dt-edge" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f6d58a" />
-          <stop offset="1" stopColor="#a87a28" />
-        </linearGradient>
-      </defs>
-    </svg>
-  )
-}
-
 const rnd = (n) => Math.floor(Math.random() * n) + 1
-const shuffle = (groups) => groups.map((g) => ({ sides: g.sides, vals: g.vals.map(() => rnd(g.sides)) }))
 const sumOf = (groups) => groups.reduce((a, g) => a + g.vals.reduce((x, y) => x + y, 0), 0)
 const clampMod = (n) => Math.min(MOD_MAX, Math.max(MOD_MIN, n))
 
@@ -221,6 +71,22 @@ const fmt = (pool, mod) => {
   return out
 }
 
+// Кубик на полиці: підскакує, коли його додають
+function ShelfDie({ sides, n }) {
+  const [hover, setHover] = useState(false)
+  const was = useRef(n)
+  const [hop, setHop] = useState(0)
+  useEffect(() => {
+    if (n > was.current) setHop((h) => h + 1)
+    was.current = n
+  }, [n])
+  return (
+    <span className="dt-solid" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+      <Die3D sides={sides} value={sides} rollId={hop} idle={hover} dur={620} room={1.32} lift={0.4} />
+    </span>
+  )
+}
+
 export default function DiceTray({ open, onClose }) {
   const { t, i18n } = useTranslation()
   const L = TXT[i18n.language === 'ru' ? 'ru' : 'uk']
@@ -230,12 +96,10 @@ export default function DiceTray({ open, onClose }) {
   const [view, setView] = useState(null) // { id, groups, mod, formula, rolling }
   const [hist, setHist] = useState([])
   const [shake, setShake] = useState(null)
-  const timer = useRef(null)
+  const [got, setGot] = useState(0) // сума кубиків, що вже лягли
   const dialogRef = useRef(null)
   const resultRef = useRef(null)
   useDialog(dialogRef, open)
-
-  useEffect(() => () => clearInterval(timer.current), [])
 
   useEffect(() => {
     if (!open) return
@@ -276,30 +140,18 @@ export default function DiceTray({ open, onClose }) {
   const roll = () => {
     if (rolling || !count) return
     const groups = DICE.filter((s) => pool[s]).map((s) => ({ sides: s, vals: Array.from({ length: pool[s] }, () => rnd(s)) }))
-    const out = { id: Date.now(), groups, mod, formula: fmt(pool, mod), rolling: false }
-    const snapshot = { pool: { ...pool }, mod }
-    const finish = () => {
-      setView(out)
-      setHist((h) => [{ id: out.id, formula: out.formula, total: sumOf(groups) + mod, ...snapshot }, ...h].slice(0, 5))
-    }
+    const out = { id: Date.now(), groups, mod, formula: fmt(pool, mod), rolling: true, snap: { pool: { ...pool }, mod } }
     // На телефоні результат лежить під кнопкою: підсуваємо його в поле зору
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (window.innerWidth <= 860)
       setTimeout(() => resultRef.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }), 80)
-    if (calm) {
-      finish()
-      return
-    }
-    let i = 0
-    setView({ ...out, groups: shuffle(groups), rolling: true })
-    timer.current = setInterval(() => {
-      if (++i >= 9) {
-        clearInterval(timer.current)
-        finish()
-      } else {
-        setView((v) => (v ? { ...v, groups: shuffle(groups) } : v))
-      }
-    }, 75)
+    setGot(0)
+    setView(out)
+  }
+  // усі кубики лягли
+  const finish = () => {
+    setView((v) => (v ? { ...v, rolling: false } : v))
+    setHist((h) => [{ id: view.id, formula: view.formula, total: sumOf(view.groups) + view.mod, ...view.snap }, ...h.filter((x) => x.id !== view.id)].slice(0, 5))
   }
 
   const onModInput = (e) => {
@@ -317,7 +169,7 @@ export default function DiceTray({ open, onClose }) {
   const settled = view && !view.rolling
   const d20 = settled ? view.groups.filter((g) => g.sides === 20).flatMap((g) => g.vals) : []
   const verdict = d20.includes(20) ? 'crit' : d20.includes(1) ? 'fail' : ''
-  const total = view ? sumOf(view.groups) + view.mod : 0
+  const total = !view ? 0 : settled ? sumOf(view.groups) + view.mod : got
 
   return createPortal(
     <AnimatePresence>
@@ -337,7 +189,6 @@ export default function DiceTray({ open, onClose }) {
             onClick={(e) => e.stopPropagation()}
             onKeyDown={onKeyDown}
           >
-            <Defs />
             <button className="dt-close" onClick={onClose} aria-label={t('tray.close')}>
               ✕
             </button>
@@ -368,7 +219,7 @@ export default function DiceTray({ open, onClose }) {
                               aria-label={`${L.add} d${s}${n ? `, ${n}` : ''}`}
                               title={n >= MAX_EACH ? L.max : undefined}
                             >
-                              <DieIcon sides={s} />
+                              <ShelfDie sides={s} n={n} />
                               <span className="dt-label">d{s}</span>
                             </button>
                             {n > 0 && (
@@ -456,55 +307,20 @@ export default function DiceTray({ open, onClose }) {
                   <section ref={resultRef} className={`dt-result${verdict ? ` ${verdict}` : ''}`} aria-label={L.result}>
                     {!view ? (
                       <div className="dt-idle">
-                        <svg viewBox="0 0 100 100" aria-hidden="true">
-                          <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" />
-                          <path d="M50 24L77 68L23 68Z M50 4V24 M10 27L50 24L90 27 M90 27L77 68L90 73 M77 68L50 96L23 68 M23 68L10 73 M10 27L23 68" />
-                        </svg>
+                        <span className="dt-idledie">
+                          <Die3D sides={20} value={20} idle room={1.4} />
+                        </span>
                         <p>{L.idle}</p>
                       </div>
                     ) : (
                       <>
                         <p className="dt-rformula">{view.formula}</p>
-                        <ul className="dt-rows">
-                          {view.groups.map((g) => (
-                            <li key={g.sides} className="dt-row">
-                              <span className="dt-rowlabel">
-                                {g.vals.length > 1 ? g.vals.length : ''}d{g.sides}
-                              </span>
-                              <span className="dt-chips">
-                                {g.vals.map((v, i) => {
-                                  const tone = settled && g.sides === 20 ? (v === 20 ? 'crit' : v === 1 ? 'fail' : '') : ''
-                                  return (
-                                    <span
-                                      key={i}
-                                      className={`dt-chip${view.rolling ? ' rolling' : ' settle'}${tone ? ` ${tone}` : ''}`}
-                                      style={{ '--i': i }}
-                                    >
-                                      <DieIcon sides={g.sides} value={v} mini tone={tone} />
-                                    </span>
-                                  )
-                                })}
-                              </span>
-                              {g.vals.length > 1 && <span className="dt-sub-sum">= {g.vals.reduce((a, b) => a + b, 0)}</span>}
-                            </li>
-                          ))}
-                          {view.mod !== 0 && (
-                            <li className="dt-row">
-                              <span className="dt-rowlabel">{L.mod}</span>
-                              <span className="dt-chips">
-                                <span className="dt-modchip">
-                                  {view.mod > 0 ? '+' : '−'}
-                                  {Math.abs(view.mod)}
-                                </span>
-                              </span>
-                            </li>
-                          )}
-                        </ul>
+                        <DiceTable roll={view} onLand={setGot} onDone={finish} />
                         <div className="dt-total">
                           <span>{L.total}</span>
                           <motion.strong
-                            key={view.rolling ? 'rolling' : view.id}
-                            initial={view.rolling ? false : { scale: 0.55, opacity: 0.2 }}
+                            key={view.rolling ? `r${got}` : view.id}
+                            initial={view.rolling ? { scale: 1.18 } : { scale: 0.6, opacity: 0.3 }}
                             animate={{ scale: 1, opacity: 1 }}
                             transition={{ type: 'spring', stiffness: 380, damping: 15 }}
                           >
@@ -512,6 +328,35 @@ export default function DiceTray({ open, onClose }) {
                           </motion.strong>
                         </div>
                         {verdict && <p className="dt-verdict">{t(verdict === 'crit' ? 'crit' : 'fail')}</p>}
+                        <ul className={`dt-rows${settled ? ' on' : ''}`}>
+                          {view.groups.map((g) => (
+                            <li key={g.sides} className="dt-row">
+                              <span className="dt-rowlabel">
+                                {g.vals.length > 1 ? g.vals.length : ''}d{g.sides}
+                              </span>
+                              <span className="dt-vals">
+                                {g.vals.map((v, i) => (
+                                  <span key={i}>
+                                    {i > 0 && ' + '}
+                                    <b className={g.sides === 20 && v === 20 ? 'crit' : g.sides === 20 && v === 1 ? 'fail' : v === g.sides ? 'max' : ''}>{v}</b>
+                                  </span>
+                                ))}
+                              </span>
+                              {g.vals.length > 1 && <span className="dt-sub-sum">= {g.vals.reduce((a, b) => a + b, 0)}</span>}
+                            </li>
+                          ))}
+                          {view.mod !== 0 && (
+                            <li className="dt-row">
+                              <span className="dt-rowlabel">{L.mod}</span>
+                              <span className="dt-vals">
+                                <b>
+                                  {view.mod > 0 ? '+' : '−'}
+                                  {Math.abs(view.mod)}
+                                </b>
+                              </span>
+                            </li>
+                          )}
+                        </ul>
                       </>
                     )}
                     <p className="dt-sr" aria-live="polite">

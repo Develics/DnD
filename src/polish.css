@@ -207,14 +207,15 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events
    й пункти меню переносилися на кілька рядків, а перемикач UA/RU виїжджав за край екрана.
    Тепер спочатку трохи стискаються відступи, а нижче 1240 px з'являється кнопка-«бургер».
    --------------------------------------------------------------------------- */
-@media (max-width: 1360px) {
+@media (max-width: 1500px) { .top { gap: 20px; } .top nav { gap: 18px; } }
+@media (max-width: 1380px) {
   .top { gap: 16px; }
   .top nav { gap: 12px; }
   .brand { font-size: 1.35rem; white-space: nowrap; }
 }
 @media (max-width: 1240px) {
   .menu-btn { display: grid; }
-  .lang { margin-left: auto; }
+  .top-tools { margin-left: auto; }
   .top nav {
     display: none; position: absolute; top: 100%; left: 0; right: 0; margin: 0; gap: 0; flex-direction: column; padding: 4px 6vw 12px;
     background: #120b1ffa; border-bottom: 1px solid var(--line-strong);

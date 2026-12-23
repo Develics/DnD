@@ -1,4 +1,5 @@
 // Вхідні сцени нових богів (canvas, ~3–4 с). Кожна: (W, H) => { dur, draw(ctx, t) }.
+import { has, put } from './sceneArt'
 import { bounce, clamp, drawGlow, easeInOut, easeOut, easeOutBack, lerp, rng, rr, spark4 } from './fxKit'
 
 const TAU = Math.PI * 2
@@ -54,7 +55,7 @@ export function ogreh(W, H) {
     draw(ctx, t) {
       const flash = t > 0.35 && t < 0.6 ? 1 - (t - 0.35) / 0.25 : 0
       if (flash > 0) {
-        ctx.fillStyle = `rgba(255,255,255,${0.2 * flash})`
+        ctx.fillStyle = `rgba(255,255,255,${0.08 * flash})`
         ctx.fillRect(0, 0, W, H)
       }
       // тьмяна пітьма «лиха» після удару
@@ -179,7 +180,7 @@ export function grikk(W, H) {
     x: R() * W,
     delay: 0.2 + R() * 1.7,
     v: 260 + R() * 260,
-    s: u * (0.035 + R() * 0.035),
+    s: u * (0.03 + R() * R() * 0.07),
     rot: (R() - 0.5) * 1.5,
     spin: (R() - 0.5) * 5,
     ph: R() * TAU,
@@ -222,7 +223,8 @@ export function grikk(W, H) {
         ctx.rotate(c.rot + v * c.spin)
         ctx.shadowColor = 'rgba(0,0,0,.5)'
         ctx.shadowBlur = 8
-        crown(ctx, c.s, c.gem)
+        if (has()) put(ctx, 'crown', 0, 0, c.s * 1.25)
+        else crown(ctx, c.s, c.gem)
         ctx.restore()
       }
       // головна корона: падає, відскакує й сідає криво
@@ -238,7 +240,8 @@ export function grikk(W, H) {
         ctx.scale(sc, sc)
         ctx.shadowColor = 'rgba(255,200,70,.9)'
         ctx.shadowBlur = 32
-        crown(ctx, bs, '#d6264e')
+        if (has()) put(ctx, 'crown', 0, 0, bs * 1.35)
+        else crown(ctx, bs, '#d6264e')
         ctx.restore()
         // блиск
         ctx.globalCompositeOperation = 'lighter'
@@ -263,19 +266,7 @@ export function grikk(W, H) {
         const flip = Math.cos(w * 6 + c.ph)
         ctx.save()
         ctx.translate(c.x + Math.sin(w * 2 + c.ph) * 18, y)
-        ctx.scale(Math.max(0.12, Math.abs(flip)), 1)
-        ctx.fillStyle = flip > 0 ? '#f2c14e' : '#9aa0a8'
-        ctx.beginPath()
-        ctx.arc(0, 0, c.s, 0, TAU)
-        ctx.fill()
-        ctx.strokeStyle = '#5b3d0c'
-        ctx.lineWidth = 2
-        ctx.stroke()
-        ctx.fillStyle = '#5b3d0c'
-        ctx.font = `bold ${c.s * 1.3}px Georgia, serif`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(flip > 0 ? '$' : '?', 0, 1)
+        if (has()) put(ctx, flip > 0 ? 'coin' : 'fake', 0, 0, c.s * 2.6, c.ph * 0.2, Math.max(0.1, Math.abs(flip)))
         ctx.restore()
       }
     },
@@ -535,118 +526,100 @@ export function vehta(W, H) {
 }
 
 /* ───── Tarven: стіна щитів виростає з-під землі, дзвінкі удари ───── */
-function shield(ctx, s) {
-  ctx.beginPath()
-  ctx.moveTo(-s * 0.8, -s)
-  ctx.lineTo(s * 0.8, -s)
-  ctx.lineTo(s * 0.8, s * 0.1)
-  ctx.quadraticCurveTo(s * 0.7, s * 0.75, 0, s * 1.15)
-  ctx.quadraticCurveTo(-s * 0.7, s * 0.75, -s * 0.8, s * 0.1)
-  ctx.closePath()
-}
 export function tarven(W, H) {
   const R = rng(121)
   const u = Math.min(W, H)
-  const N = 7
-  const sh = u * 0.15
-  const gap = Math.min(W / (N + 1), sh * 1.75)
-  const y1 = H * 0.62
-  const items = Array.from({ length: N }, (_, i) => ({
-    x: W / 2 + (i - (N - 1) / 2) * gap,
-    delay: 0.15 + Math.abs(i - (N - 1) / 2) * 0.16 + R() * 0.05,
-  }))
-  const dust = items.flatMap((it) => Array.from({ length: 10 }, () => ({ x: it.x, d: it.delay + 0.45, a: -Math.PI + R() * Math.PI, v: 60 + R() * 200, s: 6 + R() * 12 })))
+  const N = W < H ? 5 : 7
+  const S = Math.min(u * 0.19, (W * 0.94) / (N * 1.36 + 0.3))
+  const gap = S * 1.36
+  const y1 = H * 0.6
+  const items = Array.from({ length: N }, (_, i) => {
+    const k = i - (N - 1) / 2
+    return { x: W / 2 + k * gap, k, y: y1 + Math.abs(k) * S * 0.05, s: S * (1.06 - Math.abs(k) * 0.022), delay: 0.15 + Math.abs(k) * 0.16 + R() * 0.04 }
+  })
+  // крайні щити позаду, середній — попереду
+  const order = [...items].sort((a, b) => Math.abs(b.k) - Math.abs(a.k))
+  const dust = items.flatMap((it) => Array.from({ length: 14 }, () => ({ x: it.x + (R() - 0.5) * S, d: it.delay + 0.4, a: -Math.PI + R() * Math.PI, v: S * (0.5 + R() * 2), s: S * (0.06 + R() * 0.16) })))
+  const top = Math.max(...items.map((i) => i.delay))
+  const flag = (ctx, x, y, w, h, t, ph) => {
+    // вимпел полощеться на вітрі
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    for (let i = 0; i <= 10; i++) ctx.lineTo(x + (w * i) / 10, y + Math.sin(t * 7 + ph - i * 0.7) * h * 0.16 * (i / 10) + (h * 0.5 * i) / 10)
+    for (let i = 10; i >= 0; i--) ctx.lineTo(x + (w * i) / 10, y + h + Math.sin(t * 7 + ph - i * 0.7) * h * 0.16 * (i / 10) - (h * 0.5 * i) / 10)
+    ctx.closePath()
+    const g = ctx.createLinearGradient(x, 0, x + w, 0)
+    g.addColorStop(0, '#c23a4c')
+    g.addColorStop(0.5, '#7a1326')
+    g.addColorStop(1, '#d05060')
+    ctx.fillStyle = g
+    ctx.fill()
+  }
   return {
-    dur: 3.7,
+    dur: 3.8,
     draw(ctx, t) {
-      const env = 1 - clamp((t - 3.1) / 0.6)
-      // спис-ліс над стіною
-      const sp = easeOut(clamp((t - 1.4) / 0.6))
-      ctx.lineCap = 'round'
+      const env = 1 - clamp((t - 3.2) / 0.6)
+      ctx.globalAlpha = env
+      // списи виростають над стіною
       items.forEach((it, i) => {
-        const h = u * 0.5 * sp
-        const lean = (i - (N - 1) / 2) * 0.05
-        ctx.strokeStyle = '#6b5532'
-        ctx.lineWidth = 6
+        const up = easeOutBack(clamp((t - 1.35 - i * 0.05) / 0.5))
+        if (up <= 0.02) return
+        const len = S * 2.7 * up
+        ctx.save()
+        ctx.translate(it.x + S * 0.5, it.y - S * 0.6)
+        ctx.rotate(it.k * 0.045 + Math.sin(t * 1.7 + i) * 0.006)
+        const w = S * 0.05
+        const wd = ctx.createLinearGradient(-w, 0, w, 0)
+        wd.addColorStop(0, '#2e1c0d')
+        wd.addColorStop(0.4, '#a8773f')
+        wd.addColorStop(1, '#3a2411')
+        ctx.fillStyle = wd
+        ctx.fillRect(-w / 2, -len, w, len)
+        if (i % 2 === 1) flag(ctx, w / 2, -len + S * 0.1, S * 0.62, S * 0.3, t, i)
+        const tip = ctx.createLinearGradient(-S * 0.09, 0, S * 0.09, 0)
+        tip.addColorStop(0, '#5d6776')
+        tip.addColorStop(0.48, '#f4f8ff')
+        tip.addColorStop(0.52, '#8b96a8')
+        tip.addColorStop(1, '#3a4250')
+        ctx.fillStyle = tip
         ctx.beginPath()
-        ctx.moveTo(it.x - lean * u * 0.1, y1 - sh * 0.8 + 20)
-        ctx.lineTo(it.x + lean * h, y1 - sh * 0.8 - h)
-        ctx.stroke()
-        if (sp > 0.05) {
-          ctx.fillStyle = '#c9d3e2'
-          ctx.save()
-          ctx.translate(it.x + lean * h, y1 - sh * 0.8 - h)
-          ctx.rotate(lean)
-          ctx.beginPath()
-          ctx.moveTo(0, -26)
-          ctx.lineTo(8, 4)
-          ctx.lineTo(-8, 4)
-          ctx.closePath()
-          ctx.fill()
-          ctx.restore()
-        }
+        ctx.moveTo(0, -len - S * 0.42)
+        ctx.quadraticCurveTo(S * 0.13, -len - S * 0.1, S * 0.035, -len + S * 0.05)
+        ctx.lineTo(-S * 0.035, -len + S * 0.05)
+        ctx.quadraticCurveTo(-S * 0.13, -len - S * 0.1, 0, -len - S * 0.42)
+        ctx.fill()
+        ctx.restore()
       })
       // щити виринають і б’ють об землю
-      for (const it of items) {
+      const sweep = (t - top - 0.75) / 0.75
+      const sx = lerp(-W * 0.1, W * 1.1, sweep)
+      for (const it of order) {
         const v = t - it.delay
         if (v < 0) continue
         const f = clamp(v / 0.45)
-        const y = lerp(H + sh * 1.5, y1, easeOutBack(f))
-        ctx.save()
-        ctx.globalAlpha = env
-        ctx.translate(it.x, y)
-        ctx.shadowColor = 'rgba(0,0,0,.6)'
-        ctx.shadowBlur = 16
-        shield(ctx, sh)
-        const g = ctx.createLinearGradient(-sh, -sh, sh, sh)
-        g.addColorStop(0, '#5a7aa8')
-        g.addColorStop(0.55, '#2f4b78')
-        g.addColorStop(1, '#1d3052')
-        ctx.fillStyle = g
-        ctx.fill()
-        ctx.shadowColor = 'transparent'
-        ctx.strokeStyle = '#e3b85a'
-        ctx.lineWidth = Math.max(3, sh * 0.07)
-        ctx.stroke()
-        // хрест і умбон
-        ctx.strokeStyle = 'rgba(227,184,90,.85)'
-        ctx.lineWidth = sh * 0.09
-        ctx.beginPath()
-        ctx.moveTo(0, -sh * 0.8)
-        ctx.lineTo(0, sh * 0.8)
-        ctx.moveTo(-sh * 0.6, -sh * 0.15)
-        ctx.lineTo(sh * 0.6, -sh * 0.15)
-        ctx.stroke()
-        ctx.fillStyle = '#f2d27a'
-        ctx.beginPath()
-        ctx.arc(0, -sh * 0.15, sh * 0.16, 0, TAU)
-        ctx.fill()
-        // блиск проходить стіною
-        const sweep = (t - 1.6) / 0.8
-        const sx = lerp(-W * 0.1, W * 1.1, sweep)
-        const near = Math.max(0, 1 - Math.abs(sx - it.x) / (sh * 1.2))
-        if (near > 0 && sweep > 0 && sweep < 1) {
+        const y = lerp(H + S * 2, it.y, easeOutBack(f)) + (v > 0.45 ? Math.sin((v - 0.45) * 40) * Math.exp(-(v - 0.45) * 12) * S * 0.05 : 0)
+        const rot = (1 - f) * it.k * 0.12
+        ctx.shadowColor = 'rgba(0,0,0,.75)'
+        ctx.shadowBlur = S * 0.22
+        if (has()) put(ctx, 'shield', it.x, y, it.s, rot)
+        ctx.shadowBlur = 0
+        // блиск біжить стіною
+        const near = sweep > 0 && sweep < 1 ? Math.max(0, 1 - Math.abs(sx - it.x) / (S * 1.3)) : 0
+        if (near > 0 && has()) {
           ctx.globalCompositeOperation = 'lighter'
-          shield(ctx, sh)
-          ctx.fillStyle = `rgba(255,240,200,${0.5 * near})`
-          ctx.fill()
-        }
-        ctx.restore()
-        // хвиля й вибух пилу на приземленні
-        const hit = v - 0.4
-        if (hit > 0 && hit < 0.5) {
-          ctx.strokeStyle = `rgba(255,230,170,${(1 - hit / 0.5) * 0.9 * env})`
-          ctx.lineWidth = 3
-          ctx.beginPath()
-          ctx.ellipse(it.x, y1 + sh * 1.1, sh * 1.2 * (hit / 0.5), sh * 0.2 * (hit / 0.5), 0, 0, TAU)
-          ctx.stroke()
+          ctx.globalAlpha = near * 0.75 * env
+          put(ctx, 'shield', it.x, y, it.s, rot)
+          drawGlow(ctx, 'white', it.x, y - S * 0.28, S * 0.5 * near, 0.8 * near)
+          ctx.globalCompositeOperation = 'source-over'
+          ctx.globalAlpha = env
         }
       }
+      ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'lighter'
       for (const d of dust) {
         const v = t - d.d
-        if (v < 0 || v > 0.7) continue
-        drawGlow(ctx, 'gold', d.x + Math.cos(d.a) * d.v * v, y1 + sh * 1.1 + Math.sin(d.a) * d.v * v * 0.5, d.s * (1 - v / 0.7) + 2, (1 - v / 0.7) * 0.5)
+        if (v < 0 || v > 0.9) continue
+        drawGlow(ctx, 'gold', d.x + Math.cos(d.a) * d.v * v, y1 + S * 1.02 + Math.sin(d.a) * d.v * v * 0.35, d.s * (0.6 + v), (1 - v / 0.9) * 0.4 * env)
       }
       ctx.globalCompositeOperation = 'source-over'
     },
@@ -787,3 +760,170 @@ export function azhepshnik(W, H) {
   }
 }
 
+
+/* ───── Vesperea: два келихи сходяться в тості, вино злітає стрічкою, сиплються іскри свята ───── */
+export function vesperea(W, H) {
+  const R = rng(173)
+  const u = Math.min(W, H)
+  const cx = W * 0.5
+  const cy = H * 0.52
+  const HIT = 0.95
+  const drops = Array.from({ length: 46 }, () => ({ a: -Math.PI / 2 + (R() - 0.5) * 2.5, v: u * (0.45 + R() * 0.95), s: u * (0.004 + R() * 0.011), d: R() * 0.12 }))
+  const sparks = Array.from({ length: 70 }, () => ({ x: cx + (R() - 0.5) * W * 0.9, y: -20 - R() * H * 0.35, v: u * (0.22 + R() * 0.3), s: 5 + R() * 11, ph: R() * TAU, d: HIT + 0.1 + R() * 0.9, gold: R() < 0.7 }))
+  const G = u * 0.17
+
+  // келих: центр чаші в (0, 0), нахил задає полотно
+  function goblet(ctx, side) {
+    const g = ctx.createLinearGradient(-G * 0.6, 0, G * 0.6, 0)
+    ;[[0, '#4d4a55'], [0.22, '#e9e4da'], [0.42, '#8d8a93'], [0.7, '#d8d2c6'], [1, '#3b3843']].forEach(([o, c]) => g.addColorStop(o, c))
+    ctx.fillStyle = '#5a0d26'
+    ctx.beginPath()
+    ctx.ellipse(0, -G * 0.5, G * 0.5, G * 0.13, 0, 0, TAU)
+    ctx.fill()
+    ctx.fillStyle = g
+    ctx.strokeStyle = '#17131c'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(-G * 0.54, -G * 0.52)
+    ctx.bezierCurveTo(-G * 0.56, G * 0.1, -G * 0.3, G * 0.34, -G * 0.08, G * 0.42)
+    ctx.lineTo(-G * 0.05, G * 0.86)
+    ctx.quadraticCurveTo(-G * 0.1, G * 0.98, -G * 0.38, G * 1.04)
+    ctx.quadraticCurveTo(0, G * 1.16, G * 0.38, G * 1.04)
+    ctx.quadraticCurveTo(G * 0.1, G * 0.98, G * 0.05, G * 0.86)
+    ctx.lineTo(G * 0.08, G * 0.42)
+    ctx.bezierCurveTo(G * 0.3, G * 0.34, G * 0.56, G * 0.1, G * 0.54, -G * 0.52)
+    ctx.ellipse(0, -G * 0.52, G * 0.54, G * 0.14, 0, 0, Math.PI)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.strokeStyle = '#c9a24d'
+    ctx.lineWidth = G * 0.035
+    ctx.beginPath()
+    ctx.ellipse(0, -G * 0.1, G * 0.47, G * 0.12, 0, 0.1, Math.PI - 0.1)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(0, G * 0.62, G * 0.09, 0, TAU)
+    ctx.fillStyle = side > 0 ? '#a11d3f' : '#c9a24d'
+    ctx.fill()
+  }
+  // стрічка вина: спіраль, що розкручується з точки удару
+  const ribbon = (k, s, t) => {
+    const a = k * Math.PI + s * 4.6 + t * 0.7
+    const r = u * (0.06 + s * 0.4) * (0.5 + 0.5 * easeOut(clamp(t / 1.2)))
+    return [cx + Math.cos(a) * r * 1.35, cy - u * 0.16 + Math.sin(a) * r * 0.62 - s * u * 0.12 + Math.sin(t * 3 + s * 9) * u * 0.012]
+  }
+  return {
+    dur: 3.7,
+    draw(ctx, t) {
+      const b = t - HIT
+      const env = 1 - clamp((t - 2.9) / 0.7)
+      // тепле світло застілля
+      ctx.globalCompositeOperation = 'lighter'
+      drawGlow(ctx, 'orange', cx, cy + u * 0.1, u * (0.55 + 0.04 * Math.sin(t * 9)), 0.34 * clamp(t / 0.5) * env)
+      ctx.globalCompositeOperation = 'source-over'
+
+      // вино
+      if (b > 0) {
+        const head = easeOut(clamp(b / 1.1))
+        const tail = clamp((b - 1.35) / 0.9)
+        // суцільна стрічка змінної товщини: темний край, тіло, відблиск
+        for (let k = 0; k < 2; k++) {
+          const N = 90
+          const line = []
+          for (let i = 0; i <= N; i++) {
+            const s = lerp(tail, head, i / N)
+            const [x, y] = ribbon(k, s, b)
+            const [x2, y2] = ribbon(k, s + 0.01, b)
+            const len = Math.hypot(x2 - x, y2 - y) || 1
+            const w = u * 0.021 * Math.sin(Math.PI * (i / N)) ** 0.7 * (0.72 + 0.28 * Math.sin(s * 23 - b * 6 + k * 2)) + 0.6
+            line.push([x, y, -(y2 - y) / len, (x2 - x) / len, w])
+          }
+          const shape = (grow, shift = 0) => {
+            ctx.beginPath()
+            line.forEach(([x, y, nx, ny, w], i) => ctx[i ? 'lineTo' : 'moveTo'](x + nx * (w * grow + shift * w), y + ny * (w * grow + shift * w)))
+            for (let i = N; i >= 0; i--) {
+              const [x, y, nx, ny, w] = line[i]
+              ctx.lineTo(x - nx * (w * grow - shift * w), y - ny * (w * grow - shift * w))
+            }
+            ctx.closePath()
+          }
+          ctx.globalAlpha = env * 0.92
+          ctx.shadowColor = 'rgba(160,20,60,.8)'
+          ctx.shadowBlur = 18
+          shape(1.12)
+          ctx.fillStyle = '#3a0718'
+          ctx.fill()
+          ctx.shadowBlur = 0
+          const g = ctx.createLinearGradient(cx - u * 0.5, cy - u * 0.5, cx + u * 0.5, cy)
+          ;[[0, '#7d1233'], [0.35, '#b3264d'], [0.55, '#6b0e2b'], [0.8, '#c2365d'], [1, '#7d1233']].forEach(([o, c]) => g.addColorStop(o, c))
+          shape(0.92)
+          ctx.fillStyle = g
+          ctx.fill()
+          shape(0.13, -0.42)
+          ctx.fillStyle = 'rgba(255,205,205,.55)'
+          ctx.fill()
+        }
+        for (const d of drops) {
+          const q = b - d.d
+          if (q < 0) continue
+          ctx.globalAlpha = env * (1 - clamp((q - 0.7) / 0.6))
+          // крапля витягнута вздовж польоту
+          const vx = Math.cos(d.a) * d.v
+          const vy = Math.sin(d.a) * d.v + u * 2.2 * q
+          ctx.save()
+          ctx.translate(cx + vx * q, cy - G * 0.4 + Math.sin(d.a) * d.v * q + u * 1.1 * q * q)
+          ctx.rotate(Math.atan2(vy, vx))
+          ctx.fillStyle = '#8c1738'
+          ctx.beginPath()
+          ctx.ellipse(0, 0, d.s * (1 + Math.hypot(vx, vy) / u * 0.5), d.s * 0.75, 0, 0, TAU)
+          ctx.fill()
+          ctx.fillStyle = 'rgba(255,200,205,.7)'
+          ctx.beginPath()
+          ctx.ellipse(d.s * 0.2, -d.s * 0.25, d.s * 0.35, d.s * 0.16, 0, 0, TAU)
+          ctx.fill()
+          ctx.restore()
+        }
+        ctx.globalAlpha = 1
+      }
+
+      // келихи сходяться, відскакують і зависають
+      const inn = easeInOut(clamp(t / HIT))
+      const back = b > 0 ? Math.sin(clamp(b / 0.5) * Math.PI) * u * 0.05 : 0
+      const drop = easeInOut(clamp((t - 2.7) / 0.9)) * H * 0.7
+      for (const side of [-1, 1]) {
+        ctx.save()
+        ctx.globalAlpha = clamp(t / 0.25)
+        ctx.translate(cx + side * (lerp(W * 0.5 + G, G * 0.5, inn) + back), cy + Math.sin(inn * Math.PI) * u * 0.08 + drop)
+        ctx.rotate(side * (lerp(0.1, -0.3, inn) + (b > 0 ? back / u * 3 : 0)))
+        ctx.shadowColor = 'rgba(0,0,0,.6)'
+        ctx.shadowBlur = 18
+        goblet(ctx, side)
+        ctx.restore()
+      }
+
+      // дзвін і золоті іскри
+      ctx.globalCompositeOperation = 'lighter'
+      if (b > 0 && b < 0.5) {
+        drawGlow(ctx, 'white', cx, cy - G * 0.5, u * (0.1 + b * 0.7), 1 - b / 0.5)
+        ctx.strokeStyle = `rgba(255,220,150,${0.8 * (1 - b / 0.5)})`
+        ctx.lineWidth = 3
+        ctx.beginPath()
+        ctx.arc(cx, cy - G * 0.5, u * (0.06 + b * 0.75), 0, TAU)
+        ctx.stroke()
+      }
+      ctx.fillStyle = '#ffe7b0'
+      for (const s of sparks) {
+        const q = t - s.d
+        if (q < 0) continue
+        const x = s.x + Math.sin(q * 2.4 + s.ph) * 26
+        const y = s.y + s.v * q + u * 0.1 * q * q
+        const a = env * (0.45 + 0.55 * Math.abs(Math.sin(q * 5 + s.ph)))
+        drawGlow(ctx, s.gold ? 'gold' : 'pink', x, y, s.s, a * 0.8)
+        ctx.globalAlpha = a
+        spark4(ctx, x, y, s.s * 0.6)
+        ctx.globalAlpha = 1
+      }
+      ctx.globalCompositeOperation = 'source-over'
+    },
+  }
+}

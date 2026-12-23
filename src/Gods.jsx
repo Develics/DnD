@@ -8,6 +8,9 @@ import { useDialog } from './useDialog'
 import { ModalTools } from './modalView'
 import { imageMap, videoMap } from './assetMap'
 import GodIntro from './GodFx'
+import { ready } from './sceneArt'
+import { useOpener } from './openThing'
+import Die3D from './Die3D'
 import './gods.css'
 
 // Картинки лежать у src/assets/gods. Регістр, пробіли, підкреслення й розширення (.jpg/.png) не важливі.
@@ -88,6 +91,7 @@ const loreOf = (lore, g, l) => {
 
 // Chances on the d20: numbers from BUFF_FROM up are buffs (6–20 = 75%), the rest are debuffs (1–5 = 25%)
 const BUFF_FROM = 6
+const ROLL_MS = 1200
 
 const arrowLabels = { uk: ['Назад', 'Далі'], ru: ['Назад', 'Вперёд'] }
 
@@ -122,14 +126,15 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: calm ? 'auto' : 'smooth' })
   }
 
-  const [die, setDie] = useState({ n: 20, spin: 0, rolling: false })
+  const [die, setDie] = useState({ n: 20, id: 0, rolling: false })
   const [result, setResult] = useState(null)
   const timer = useRef(null)
   const dialogRef = useRef(null)
   useDialog(dialogRef, !!sel)
+  useOpener(anchor, (t) => setSel(list.find((g) => g.id === t.id) || null))
 
   const stopRoll = () => {
-    clearInterval(timer.current)
+    clearTimeout(timer.current)
     setDie((d) => ({ ...d, rolling: false }))
     setResult(null)
   }
@@ -149,22 +154,21 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
     const n = Math.ceil(Math.random() * 20)
     const id = sel.id
     setResult(null)
-    setDie((d) => ({ ...d, rolling: true, spin: d.spin + 720 }))
-    let i = 0
-    timer.current = setInterval(() => {
-      if (++i > 10) {
-        clearInterval(timer.current)
-        const type = n >= BUFF_FROM ? 'buff' : 'debuff'
-        const pool = perks[id][type]
-        setDie((d) => ({ ...d, n, rolling: false }))
-        setResult({ type, n, perk: pick(pool[Math.floor(Math.random() * pool.length)], l) })
-      } else {
-        setDie((d) => ({ ...d, n: Math.ceil(Math.random() * 20) }))
-      }
-    }, 80)
+    setDie((d) => ({ n, id: d.id + 1, rolling: true }))
+    timer.current = setTimeout(() => {
+      const type = n >= BUFF_FROM ? 'buff' : 'debuff'
+      const pool = perks[id][type]
+      setDie((d) => ({ ...d, rolling: false }))
+      setResult({ type, n, perk: pick(pool[Math.floor(Math.random() * pool.length)], l) })
+    }, ROLL_MS + 250)
   }
 
-  useEffect(() => () => clearInterval(timer.current), [])
+  useEffect(() => () => clearTimeout(timer.current), [])
+  // об’ємні речі для вхідних сцен завантажуються заздалегідь, коли сторінка вже спокійна
+  useEffect(() => {
+    const id = setTimeout(ready, 2500)
+    return () => clearTimeout(id)
+  }, [])
 
   // Esc closes (first the result window), arrows switch gods; focus and page scroll are handled by useDialog
   useEffect(() => {
@@ -208,6 +212,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
                 <strong>{g.name}</strong>
                 <span>{g[l].role}</span>
               </span>
+              <i className="glare" aria-hidden="true" />
             </button>
           ))}
         </div>
@@ -275,25 +280,23 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
                               onClick={roll}
                               title={pui[l].rule}
                               aria-label={pui[l].roll}
-                              animate={{ rotate: die.spin }}
-                              transition={{ duration: 0.9, ease: 'easeInOut' }}
                               whileHover={{ scale: 1.08 }}
                               whileTap={{ scale: 0.92 }}
                             >
-                              <svg viewBox="0 0 100 100">
-                                <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" fill="#1d1033" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-                                <polygon points="50,24 77,68 23,68" fill="none" stroke="currentColor" strokeWidth="2" />
-                                <text x="50" y="59" textAnchor="middle" fontSize="26" fill="currentColor">{die.n}</text>
-                              </svg>
+                              <Die3D sides={20} value={die.n} rollId={die.id} idle dur={ROLL_MS} room={1.6} tone={result ? (die.n === 20 ? 'crit' : result.type === 'debuff' ? 'fail' : '') : ''} />
                             </motion.button>
                             <span className="g-die-cap">{pui[l].roll}</span>
                           </div>
                         )}
                       </div>
                       <div className="g-lore">
-                        {loreOf(lore, sel, l).map((p, i) => (
-                          <p key={i}>{p}</p>
-                        ))}
+                        {loreOf(lore, sel, l).map((p, i) =>
+                          p.startsWith('## ') ? (
+                            <h4 key={i} className="g-sub">{p.slice(3)}</h4>
+                          ) : (
+                            <p key={i}>{p.includes('**') ? p.split(/\*\*(.+?)\*\*/g).map((s, j) => (j % 2 ? <strong key={j}>{s}</strong> : s)) : p}</p>
+                          )
+                        )}
                       </div>
                     </div>
                   </motion.div>

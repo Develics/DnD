@@ -9,6 +9,7 @@ import * as soul from './sealedSoulData'
 import * as beast from './primalBeastData'
 import { SPIRITS } from './primalSpirits'
 import * as vamp from './ancientVampireData'
+import * as demon from './demonData'
 
 const T = (uk, ru) => ({ uk, ru })
 
@@ -45,16 +46,15 @@ export const CLASSES = [
     levels: pup.LEVELS,
     features: pup.FEATURES,
     paths: PUP_PATHS,
-    pathSpells: T('Заклинання Школи (завжди підготовлені)', 'Заклинания Школы (всегда подготовлены)'),
     table: {
-      extra: { uk: pup.EXTRA_COL.uk, ru: pup.EXTRA_COL.ru, values: pup.EXTRA_COL.values },
-      prepared: T('Заклинання', 'Заклинания'),
+      cols: pup.COLS,
+      marks: [5, 11, 17],
       note: T(
-        'Ляльки — скільки Ляльок ви тримаєте одночасно (бонус майстерності − 1). Комірки — стандартна таблиця повного заклинача.',
-        'Куклы — сколько Кукол вы держите одновременно (бонус мастерства − 1). Ячейки — стандартная таблица полного заклинателя.'
+        'Нитки — скільки всього можна тримати водночас: Лялька займає 1, Мертвий 2, Живий 3. Удари — скільки ударів за хід роблять усі маріонетки разом. Готові Ляльки — скільки їх у вашій скрині.',
+        'Нити — сколько всего можно держать одновременно: Кукла занимает 1, Мёртвый 2, Живой 3. Удары — сколько ударов за ход делают все марионетки вместе. Готовые Куклы — сколько их в вашем сундуке.'
       ),
     },
-    tabs: [OVERVIEW, TABLE, FEATS, ['puppets', 'blocks', pup.TAB.label], PATHS_TAB],
+    tabs: [OVERVIEW, TABLE, FEATS, ['puppets', 'blocks', pup.TAB.label], ['paths', 'paths', T('Школи', 'Школы')]],
     blocks: pup.TAB.blocks,
     focus: '50% 40%',
     fx: 'strings',
@@ -142,5 +142,23 @@ export const RACES = [
     blocksBy: { blood: vamp.BLOOD_TAB.blocks, shapes: vamp.SHAPES_TAB.blocks },
     focus: '70% 0%',
     fx: 'blood',
+  },
+  {
+    meta: demon.RACE,
+    intro: demon.INTRO,
+    basics: demon.BASICS,
+    levels: demon.LEVELS,
+    features: demon.FEATURES,
+    table: {
+      cols: demon.COLS,
+      marks: [3, 5, 7, 10],
+      note: T(
+        'Рівень — це рівень персонажа, а не класу. Перше число біля Вогняної Кулі та Клейма показує, скільки разів їх можна застосувати до довгого відпочинку.',
+        'Уровень — это уровень персонажа, а не класса. Первое число у Огненного Шара и Клейма показывает, сколько раз их можно применить до долгого отдыха.'
+      ),
+    },
+    tabs: [OVERVIEW, TABLE, FEATS],
+    focus: '50% 10%',
+    fx: 'fire',
   },
 ]

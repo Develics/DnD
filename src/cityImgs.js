@@ -14,4 +14,9 @@ export const cityImg = (city, id, size = '') => {
   const m = maps[city] || {}
   return m[size ? `${id}-${size}` : id] || m[id] || m[`${id}-m`] || m[`${id}-t`] || null
 }
+// є лише великий портрет, без вирізаного обличчя: маленькі кружечки наближають його самі (клас bust)
+export const cityBust = (city, id) => {
+  const m = maps[city] || {}
+  return !!m[id] && !m[`${id}-t`] && !m[`${id}-m`]
+}
 export const cityView = (city) => maps[city]?._view || null

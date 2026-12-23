@@ -1,5 +1,7 @@
 // Вхідні сцени старих богів (canvas, ~3–4 с). Кожна: (W, H) => { dur, draw(ctx, t) }.
-import { bounce, clamp, drawGlow, easeIn, easeInOut, easeOut, easeOutBack, lerp, rng, rr, spark4 } from './fxKit'
+import { drawDie, tumble } from './dice3d'
+import { has, put } from './sceneArt'
+import { clamp, drawGlow, easeIn, easeInOut, easeOut, easeOutBack, lerp, rng, rr, spark4 } from './fxKit'
 
 const TAU = Math.PI * 2
 
@@ -17,7 +19,7 @@ export function chronaar(W, H) {
       const env = clamp(t / 0.5) * (1 - clamp((t - 3.0) / 0.7))
       ctx.globalCompositeOperation = 'lighter'
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.6)
-      g.addColorStop(0, `rgba(255,205,110,${0.3 * env})`)
+      g.addColorStop(0, `rgba(255,205,110,${0.16 * env})`)
       g.addColorStop(1, 'rgba(255,170,60,0)')
       ctx.fillStyle = g
       ctx.fillRect(0, 0, W, H)
@@ -139,7 +141,7 @@ export function veleziva(W, H) {
       ctx.globalCompositeOperation = 'lighter'
       const env = clamp(t / 0.8) * (1 - clamp((t - 3.2) / 0.6))
       const g = ctx.createRadialGradient(W * 0.5, -H * 0.1, 0, W * 0.5, -H * 0.1, H * 1.1)
-      g.addColorStop(0, `rgba(255,225,130,${0.3 * env})`)
+      g.addColorStop(0, `rgba(255,225,130,${0.17 * env})`)
       g.addColorStop(1, 'rgba(255,200,80,0)')
       ctx.fillStyle = g
       ctx.fillRect(0, 0, W, H)
@@ -227,7 +229,7 @@ export function logrian(W, H) {
       const k = Math.max(0, open) * close
       ctx.globalCompositeOperation = 'lighter'
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, u * 0.5)
-      g.addColorStop(0, `rgba(120,240,220,${0.28 * k})`)
+      g.addColorStop(0, `rgba(120,240,220,${0.2 * k})`)
       g.addColorStop(0.5, `rgba(110,150,255,${0.12 * k})`)
       g.addColorStop(1, 'rgba(0,0,0,0)')
       ctx.fillStyle = g
@@ -296,85 +298,65 @@ export function logrian(W, H) {
 export function liorella(W, H) {
   const R = rng(17)
   const u = Math.min(W, H)
-  const size = u * 0.1
-  const dice = Array.from({ length: 10 }, (_, i) => ({
-    x: W * (0.12 + (i / 9) * 0.76) + (R() - 0.5) * 40,
-    y1: H * (0.3 + R() * 0.45),
-    delay: R() * 0.8,
-    rot0: R() * TAU,
-    spin: (R() < 0.5 ? -1 : 1) * (6 + R() * 6),
-    face: 1 + Math.floor(R() * 6),
-    col: R() < 0.5 ? ['#f5efe0', '#1b1b2a'] : ['#8e1b2a', '#f5efe0'],
-  }))
-  const coins = Array.from({ length: 46 }, () => ({ x: R() * W, delay: 1.0 + R() * 1.2, v: 260 + R() * 220, ph: R() * TAU, s: 9 + R() * 10 }))
-  const pips = {
-    1: [[0, 0]],
-    2: [[-1, -1], [1, 1]],
-    3: [[-1, -1], [0, 0], [1, 1]],
-    4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
-    5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
-    6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
-  }
-  const DROP = 0.9
+  const n = W < H ? 6 : 9
+  const dice = Array.from({ length: n }, (_, i) => {
+    const z = 0.35 + R() * 0.65 // ближче до глядача — більший і нижче
+    return { x: W * (0.1 + ((i + 0.5) / n) * 0.8) + (R() - 0.5) * W * 0.05, y: H * (0.34 + z * 0.42), r: u * (0.055 + z * 0.075), delay: R() * 0.75, face: 1 + Math.floor(R() * 6), seed: 11 + i * 97, tone: i % 2 ? 'ruby' : 'bone', z }
+  }).sort((a, b) => a.z - b.z)
+  const coins = Array.from({ length: 52 }, () => ({ x: R() * W, delay: 0.9 + R() * 1.4, v: H * (0.3 + R() * 0.35), ph: R() * TAU, sp: 4 + R() * 5, s: u * (0.018 + R() * R() * 0.045), rot: (R() - 0.5) * 1.2 }))
+  const DROP = 1.5
   return {
-    dur: 3.7,
+    dur: 3.9,
     draw(ctx, t) {
+      const out = 1 - clamp((t - 3.3) / 0.6)
+      // монети сиплються позаду й попереду кубиків
+      const rain = (front) => {
+        for (const c of coins) {
+          if (c.s > u * 0.034 !== front) continue
+          const v = t - c.delay
+          if (v < 0) continue
+          const y = -c.s * 2 + v * c.v + H * 0.22 * v * v
+          if (y > H + c.s * 2) continue
+          const flip = Math.cos(v * c.sp + c.ph)
+          const w = Math.max(0.1, Math.abs(flip))
+          ctx.globalAlpha = out
+          if (has()) put(ctx, 'coin', c.x + Math.sin(v * 1.6 + c.ph) * 18, y, c.s * 2, c.rot, w)
+          // блиск, коли монета стає ребром до світла
+          if (w > 0.86) {
+            ctx.globalCompositeOperation = 'lighter'
+            drawGlow(ctx, 'gold', c.x + Math.sin(v * 1.6 + c.ph) * 18 - c.s * 0.3, y - c.s * 0.3, c.s * 0.9, (w - 0.86) * 5 * out)
+            ctx.globalCompositeOperation = 'source-over'
+          }
+          ctx.globalAlpha = 1
+        }
+      }
+      rain(false)
       for (const d of dice) {
         const v = t - d.delay
         if (v < 0) continue
-        const f = clamp(v / DROP)
-        const y = lerp(-size * 2, d.y1, bounce(f))
-        const rolling = f < 1
-        const face = rolling ? 1 + (Math.floor(v * 14) % 6) : d.face
-        const rot = rolling ? d.rot0 + v * d.spin * (1 - f * 0.8) : d.rot0 + d.spin * DROP * 0.35
+        const k = clamp(v / DROP)
+        const T = tumble(6, d.face, d.seed, k)
+        const lift = T.h * H * 0.62
+        const x = d.x + T.dx * d.r * 1.6
+        ctx.globalAlpha = out
+        const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, d.r * 1.25)
+        sh.addColorStop(0, `rgba(0,0,0,${0.62 * (1 - T.h * 0.8)})`)
+        sh.addColorStop(1, 'rgba(0,0,0,0)')
         ctx.save()
-        ctx.translate(d.x, y)
-        ctx.rotate(rot)
-        ctx.shadowColor = 'rgba(0,0,0,.55)'
-        ctx.shadowBlur = 14
-        ctx.shadowOffsetY = 6
-        rr(ctx, -size / 2, -size / 2, size, size, size * 0.16)
-        ctx.fillStyle = d.col[0]
-        ctx.fill()
-        ctx.shadowColor = 'transparent'
-        ctx.strokeStyle = 'rgba(0,0,0,.35)'
-        ctx.lineWidth = 2
-        ctx.stroke()
-        ctx.fillStyle = d.col[1]
-        for (const [px, py] of pips[face]) {
-          ctx.beginPath()
-          ctx.arc(px * size * 0.26, py * size * 0.26, size * 0.075, 0, TAU)
-          ctx.fill()
+        ctx.translate(x, d.y + d.r * 0.86)
+        ctx.scale(1, 0.3)
+        ctx.fillStyle = sh
+        ctx.fillRect(-d.r * 1.3, -d.r * 1.3, d.r * 2.6, d.r * 2.6)
+        ctx.restore()
+        drawDie(ctx, 6, T.q, x, d.y - lift, d.r, { tone: d.tone, mix: 1, pips: true, dim: out })
+        if (T.hit > 0.1) {
+          ctx.globalCompositeOperation = 'lighter'
+          drawGlow(ctx, 'gold', x, d.y + d.r * 0.8, d.r * 2 * T.hit, 0.55 * T.hit)
+          ctx.globalCompositeOperation = 'source-over'
         }
-        ctx.restore()
       }
-      // монети та іскри
-      for (const c of coins) {
-        const v = t - c.delay
-        if (v < 0) continue
-        const y = -20 + v * c.v
-        if (y > H + 30) continue
-        const flip = Math.abs(Math.cos(v * 6 + c.ph))
-        ctx.save()
-        ctx.translate(c.x + Math.sin(v * 2 + c.ph) * 18, y)
-        ctx.scale(Math.max(0.12, flip), 1)
-        ctx.shadowColor = 'rgba(255,200,80,.9)'
-        ctx.shadowBlur = 10
-        ctx.fillStyle = '#f2c14e'
-        ctx.beginPath()
-        ctx.arc(0, 0, c.s, 0, TAU)
-        ctx.fill()
-        ctx.shadowBlur = 0
-        ctx.strokeStyle = '#a8761b'
-        ctx.lineWidth = 2
-        ctx.stroke()
-        ctx.fillStyle = '#a8761b'
-        ctx.font = `${c.s * 1.2}px Georgia, serif`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText('★', 0, 1)
-        ctx.restore()
-      }
+      ctx.globalAlpha = 1
+      rain(true)
     },
   }
 }
@@ -417,7 +399,7 @@ export function krovar(W, H) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 9)
       const g = ctx.createRadialGradient(W / 2, H / 2, u * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.6)
       g.addColorStop(0, 'rgba(120,0,0,0)')
-      g.addColorStop(1, `rgba(150,0,10,${(0.28 + pulse * 0.12) * env})`)
+      g.addColorStop(1, `rgba(150,0,10,${(0.16 + pulse * 0.08) * env})`)
       ctx.fillStyle = g
       ctx.fillRect(0, 0, W, H)
       ctx.globalCompositeOperation = 'lighter'
@@ -433,7 +415,7 @@ export function krovar(W, H) {
         const fade = 1 - clamp((v - 0.12) / 0.6)
         if (fade <= 0) continue
         if (v < 0.1) {
-          ctx.fillStyle = `rgba(255,70,50,${0.16 * (1 - v / 0.1)})`
+          ctx.fillStyle = `rgba(255,70,50,${0.06 * (1 - v / 0.1)})`
           ctx.fillRect(0, 0, W, H)
         }
         // загострений мазок
@@ -593,40 +575,41 @@ export function jarrok(W, H) {
 export function grondar(W, H) {
   const R = rng(41)
   const u = Math.min(W, H)
-  const ax = W / 2
-  const ay = H * 0.66
-  const L = u * 0.4
+  const S = u * 0.3 // одиниця моделі ковадла
+  const ax = W / 2 + S * 0.1
+  const ay = H * 0.6
   const strikes = [0.65, 1.3, 1.95]
-  const FI = 0.5 // кут удару
-  const target = [ax - u * 0.02, ay - u * 0.045]
-  const pivot = [target[0] + L * Math.cos(FI), target[1] - L * Math.sin(FI)]
-  const sparks = strikes.map(() =>
-    Array.from({ length: 60 }, () => ({ ang: -Math.PI / 2 + (R() - 0.5) * 2.6, v: 180 + R() * 620, life: 0.5 + R() * 0.9, s: 3 + R() * 6 }))
+  const hit = [ax - S * 0.1, ay - S * 0.06]
+  const HS = u * 0.27
+  const L = HS * 2.03 // від руки до голови молота
+  const pivot = [hit[0] + L, hit[1] - HS * 0.47]
+  const sparks = strikes.map((_, k) =>
+    Array.from({ length: 70 + k * 30 }, () => ({ ang: -Math.PI / 2 + (R() - 0.5) * 2.9, v: u * (0.3 + R() * 1.25), life: 0.4 + R() * 1, s: 0.6 + R() * 1.6 }))
   )
-  const embers = Array.from({ length: 40 }, () => ({ x: R() * W, d: R() * 1.6, v: 50 + R() * 120, ph: R() * TAU, s: 4 + R() * 7 }))
+  const embers = Array.from({ length: 46 }, () => ({ x: R() * W, d: R() * 1.6, v: 50 + R() * 120, ph: R() * TAU, s: 4 + R() * 7 }))
   const hammerAngle = (t) => {
-    // цикл: підняти (0.4), удар (0.12), відскок (0.1)
-    let phase = -0.95
+    // цикл: замах, удар, відскок
+    let a = 0.5
     for (const s of strikes) {
       const v = t - (s - 0.55)
       if (v < 0) break
-      if (v < 0.4) phase = lerp(-0.95, -1.2, easeOut(v / 0.4)) // замах
-      else if (v < 0.55) phase = lerp(-1.2, FI, easeIn((v - 0.4) / 0.15))
-      else if (v < 0.7) phase = lerp(FI, -0.35, easeOut((v - 0.55) / 0.15))
-      else phase = -0.35
+      if (v < 0.4) a = lerp(s === strikes[0] ? 0.5 : 0.35, 1.12, easeOut(v / 0.4))
+      else if (v < 0.55) a = lerp(1.12, 0, easeIn((v - 0.4) / 0.15))
+      else if (v < 0.75) a = lerp(0, 0.35, easeOut((v - 0.55) / 0.2))
+      else a = 0.35
     }
-    return phase
+    return a
   }
   return {
     dur: 3.7,
     draw(ctx, t) {
       const env = clamp(t / 0.4) * (1 - clamp((t - 3.0) / 0.7))
-      // жар
-      ctx.globalCompositeOperation = 'lighter'
       const heat = strikes.reduce((m, s) => Math.max(m, Math.exp(-Math.max(0, t - s) * 4) * (t >= s ? 1 : 0)), 0)
-      const g = ctx.createRadialGradient(target[0], target[1], 0, target[0], target[1], u * 0.7)
-      g.addColorStop(0, `rgba(255,150,50,${(0.18 + heat * 0.4) * env})`)
-      g.addColorStop(1, 'rgba(255,90,20,0)')
+      // жар позаду
+      ctx.globalCompositeOperation = 'lighter'
+      const g = ctx.createRadialGradient(hit[0], hit[1], 0, hit[0], hit[1], u * 0.6)
+      g.addColorStop(0, `rgba(255,140,40,${(0.12 + heat * 0.32) * env})`)
+      g.addColorStop(1, 'rgba(255,80,10,0)')
       ctx.fillStyle = g
       ctx.fillRect(0, 0, W, H)
       for (const e of embers) {
@@ -636,81 +619,65 @@ export function grondar(W, H) {
       }
       ctx.globalCompositeOperation = 'source-over'
       ctx.globalAlpha = env
-      // ковадло
-      ctx.fillStyle = '#14171d'
-      ctx.strokeStyle = '#7c8aa0'
-      ctx.lineWidth = 2
-      ctx.shadowColor = 'rgba(255,140,50,.5)'
-      ctx.shadowBlur = 18
-      ctx.beginPath()
-      const aw = u * 0.34
-      ctx.moveTo(ax - aw * 0.5, ay)
-      ctx.lineTo(ax - aw * 0.95, ay - u * 0.005)
-      ctx.lineTo(ax - aw * 0.5, ay - u * 0.045)
-      ctx.lineTo(ax + aw * 0.55, ay - u * 0.045)
-      ctx.lineTo(ax + aw * 0.55, ay)
-      ctx.lineTo(ax + aw * 0.3, ay + u * 0.05)
-      ctx.lineTo(ax + aw * 0.4, ay + u * 0.14)
-      ctx.lineTo(ax - aw * 0.4, ay + u * 0.14)
-      ctx.lineTo(ax - aw * 0.3, ay + u * 0.05)
-      ctx.closePath()
-      ctx.fill()
-      ctx.stroke()
-      ctx.shadowBlur = 0
-      // розжарена болванка
-      const hot = 0.55 + 0.45 * heat + 0.1 * Math.sin(t * 8)
-      const bg = ctx.createLinearGradient(ax - u * 0.1, 0, ax + u * 0.1, 0)
-      bg.addColorStop(0, `rgba(255,${120 + 100 * hot},40,1)`)
-      bg.addColorStop(1, `rgba(255,${200 + 40 * hot},120,1)`)
+      const dip = heat * S * 0.012
+      if (has()) put(ctx, 'anvil', ax, ay + dip, S)
+      // розжарена штаба: з кожним ударом тоншає й довшає
+      const done = strikes.filter((s) => t >= s).length
+      const bw = S * (0.86 + done * 0.13)
+      const bh = S * (0.125 - done * 0.018)
+      const hot = 0.55 + 0.45 * heat + 0.08 * Math.sin(t * 8)
+      const bx = hit[0] - bw / 2
+      const by = ay + dip - bh + S * 0.03
+      const bg = ctx.createLinearGradient(0, by, 0, by + bh)
+      bg.addColorStop(0, `rgb(255,${215 + 40 * heat},${130 + 110 * heat})`)
+      bg.addColorStop(0.5, `rgb(255,${130 + 90 * hot},${30 + 60 * heat})`)
+      bg.addColorStop(1, `rgb(214,${54 + 60 * hot},10)`)
       ctx.fillStyle = bg
-      ctx.shadowColor = '#ff8a2a'
-      ctx.shadowBlur = 22 * hot
-      rr(ctx, ax - u * 0.11, ay - u * 0.075, u * 0.2, u * 0.032, 6)
+      ctx.shadowColor = '#ff7a1a'
+      ctx.shadowBlur = 34 * hot
+      rr(ctx, bx, by, bw, bh, bh * 0.35)
       ctx.fill()
       ctx.shadowBlur = 0
+      // світло металу на ковадлі
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.globalAlpha = env * (0.35 + heat * 0.65)
+      const lg = ctx.createRadialGradient(hit[0], ay, 0, hit[0], ay, S * 0.95)
+      lg.addColorStop(0, 'rgba(255,120,30,.55)')
+      lg.addColorStop(1, 'rgba(255,70,0,0)')
+      ctx.fillStyle = lg
+      ctx.fillRect(hit[0] - S, ay, S * 2, S * 0.75)
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.globalAlpha = env
       // молот
       const a = hammerAngle(t)
-      const head = [pivot[0] - L * Math.cos(a), pivot[1] + L * Math.sin(a)]
-      ctx.lineCap = 'round'
-      ctx.strokeStyle = '#2a1b0c'
-      ctx.lineWidth = u * 0.026
-      ctx.beginPath()
-      ctx.moveTo(pivot[0], pivot[1])
-      ctx.lineTo(head[0], head[1])
-      ctx.stroke()
-      ctx.strokeStyle = '#8a5a2b'
-      ctx.lineWidth = u * 0.018
-      ctx.stroke()
-      ctx.save()
-      ctx.translate(head[0], head[1])
-      ctx.rotate(Math.atan2(head[1] - pivot[1], head[0] - pivot[0]) + Math.PI / 2)
-      ctx.fillStyle = '#2b313c'
-      ctx.strokeStyle = '#9aa7ba'
-      ctx.lineWidth = 2
-      rr(ctx, -u * 0.075, -u * 0.04, u * 0.15, u * 0.075, 6)
-      ctx.fill()
-      ctx.stroke()
-      ctx.restore()
+      if (has()) {
+        ctx.shadowColor = 'rgba(0,0,0,.55)'
+        ctx.shadowBlur = 18
+        ctx.shadowOffsetY = 8
+        put(ctx, 'hammer', pivot[0], pivot[1], HS, a)
+        ctx.shadowColor = 'transparent'
+      }
       ctx.globalAlpha = 1
-      // іскри й хвиля від ударів
+      // іскри штрихами й спалах від ударів
       ctx.globalCompositeOperation = 'lighter'
+      ctx.lineCap = 'round'
       strikes.forEach((s, si) => {
         const v = t - s
         if (v < 0) return
         for (const sp of sparks[si]) {
           if (v > sp.life) continue
-          const x = target[0] + Math.cos(sp.ang) * sp.v * v
-          const y = target[1] + Math.sin(sp.ang) * sp.v * v + 900 * v * v * 0.5
-          drawGlow(ctx, 'orange', x, y, sp.s * (1 - v / sp.life) + 1.5, 1 - v / sp.life)
-        }
-        if (v < 0.5) {
-          ctx.strokeStyle = `rgba(255,190,110,${1 - v / 0.5})`
-          ctx.lineWidth = 3
+          const at = (q) => [hit[0] + Math.cos(sp.ang) * sp.v * q, hit[1] + Math.sin(sp.ang) * sp.v * q + u * 1.15 * q * q * 0.5 * 1.6]
+          const k = 1 - v / sp.life
+          const [x, y] = at(v)
+          const [px, py] = at(Math.max(0, v - 0.035))
+          ctx.strokeStyle = `rgba(255,${150 + 90 * k},${60 + 120 * k},${k})`
+          ctx.lineWidth = sp.s * (0.6 + k)
           ctx.beginPath()
-          ctx.ellipse(target[0], target[1], u * 0.5 * (v / 0.5), u * 0.12 * (v / 0.5), 0, 0, TAU)
+          ctx.moveTo(px, py)
+          ctx.lineTo(x, y)
           ctx.stroke()
-          drawGlow(ctx, 'orange', target[0], target[1], u * 0.25 * (1 - v / 0.5), 0.9 * (1 - v / 0.5))
         }
+        if (v < 0.45) drawGlow(ctx, 'orange', hit[0], hit[1], u * 0.34 * (1 - v / 0.45), 0.95 * (1 - v / 0.45))
       })
       ctx.globalCompositeOperation = 'source-over'
     },
@@ -750,7 +717,7 @@ export function elisara(W, H) {
       const env = clamp(t / 0.6) * (1 - clamp((t - 3.3) / 0.7))
       ctx.globalCompositeOperation = 'lighter'
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, u * 0.7)
-      g.addColorStop(0, `rgba(255,170,205,${0.3 * env})`)
+      g.addColorStop(0, `rgba(255,170,205,${0.16 * env})`)
       g.addColorStop(1, 'rgba(255,150,200,0)')
       ctx.fillStyle = g
       ctx.fillRect(0, 0, W, H)
@@ -830,7 +797,7 @@ export function demonic(W, H) {
       const scale = grow * (1 - collapse)
       ctx.globalCompositeOperation = 'lighter'
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, u * 0.7)
-      g.addColorStop(0, `rgba(140,40,220,${0.32 * env * Math.max(scale, 0.2)})`)
+      g.addColorStop(0, `rgba(140,40,220,${0.2 * env * Math.max(scale, 0.2)})`)
       g.addColorStop(1, 'rgba(90,20,160,0)')
       ctx.fillStyle = g
       ctx.fillRect(0, 0, W, H)
@@ -908,7 +875,7 @@ export function demonic(W, H) {
       // спалах у момент колапсу
       const f = t - 2.7
       if (f > 0 && f < 0.3) {
-        ctx.fillStyle = `rgba(240,200,255,${0.25 * (1 - f / 0.3)})`
+        ctx.fillStyle = `rgba(240,200,255,${0.07 * (1 - f / 0.3)})`
         ctx.fillRect(0, 0, W, H)
       }
       ctx.globalCompositeOperation = 'source-over'
@@ -926,9 +893,9 @@ export function asterod(W, H) {
   const mk = (x0, y0, n, spread) => Array.from({ length: n }, (_, i) => [x0 + i * spread * (0.7 + R() * 0.5), y0 + (R() - 0.5) * spread * 1.4])
   const consts = [mk(W * 0.06, H * 0.3, 6, W * 0.07), mk(W * 0.62, H * 0.12, 6, W * 0.06), mk(W * 0.3, H * 0.78, 6, W * 0.08)]
   const orbits = [
-    { rx: u * 0.2, ry: u * 0.07, tilt: -0.4, sp: 1.6, s: 7, col: 'gold' },
-    { rx: u * 0.32, ry: u * 0.11, tilt: -0.4, sp: 1.0, s: 10, col: 'blue' },
-    { rx: u * 0.45, ry: u * 0.16, tilt: -0.4, sp: 0.6, s: 8, col: 'pink' },
+    { rx: u * 0.27, ry: u * 0.1, tilt: -0.4, sp: 1.6, s: 10, col: 'gold' },
+    { rx: u * 0.44, ry: u * 0.16, tilt: -0.4, sp: 1.0, s: 15, col: 'blue' },
+    { rx: u * 0.63, ry: u * 0.23, tilt: -0.4, sp: 0.6, s: 12, col: 'pink' },
   ]
   return {
     dur: 3.9,

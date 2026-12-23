@@ -82,4 +82,6 @@ export const newGods = [
     uk: { role: 'Бог стійкості й бойового братерства' }, ru: { role: 'Бог стойкости и боевого братства' } },
   { id: 'azhepshnik', name: 'Azhepshnik', symbol: '🪢', image: 'Azhepshnik',
     uk: { role: 'Маестро простору' }, ru: { role: 'Маэстро пространства' } },
+  { id: 'vesperea', name: 'Vesperea', symbol: '🍷', image: 'Vesperea',
+    uk: { role: 'Богиня свят і алкоголю' }, ru: { role: 'Богиня празднеств и алкоголя' } },
 ]

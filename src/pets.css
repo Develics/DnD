@@ -72,9 +72,8 @@
 
 /* Die + list of pets */
 .p-roll { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
-.p-die { width: 64px; padding: 0; color: var(--gold); background: none; border: 0; cursor: pointer; filter: drop-shadow(0 0 14px #d9a44166); }
-.p-die svg { display: block; width: 100%; overflow: visible; }
-.p-die text { font-family: 'Forum', serif; }
+.p-die { position: relative; width: 84px; height: 84px; padding: 0; color: var(--gold); background: none; border: 0; cursor: pointer; }
+.p-die canvas { position: absolute; inset: -25%; width: 150%; height: 150%; pointer-events: none; }
 .p-rollcap { font: 400 1.25rem 'Forum', serif; color: var(--gold); }
 .p-list { display: flex; flex-direction: column; flex: 1; gap: 8px; min-height: 0; margin: 0; padding: 0 8px 0 0; overflow-y: auto; list-style: none; scrollbar-color: var(--gold-deep) transparent; }
 .p-list button {

@@ -19,7 +19,10 @@
 .w-char-text h3 { padding-right: 220px; }
 
 /* Розмір тексту: збільшує вміст вікна (нижче 100% не буває) */
-html[data-mv-z] :is(.g-modal .g-body, .cl-modal .cl-head, .cl-modal .cl-tabs, .cl-modal .cl-body, .p-modal .p-layout, .w-modal .w-scroll, .w-char .w-char-text, .c-who .c-who-t) { zoom: var(--mv-z); }
+html[data-mv-z] :is(.g-modal .g-body, .cl-modal .cl-head, .cl-modal .cl-tabs, .cl-modal .cl-body, .p-modal .p-layout, .w-modal .w-scroll, .w-char .w-char-text, .c-who .c-who-t, .k-modal .k-body, .au-modal .au-body) { zoom: var(--mv-z); }
+
+/* бічне меню карти вузьке, тому росте помірніше */
+html[data-mv-z] .c-side .c-rail { zoom: min(var(--mv-z), 1.3); }
 
 /* Розмір вікна: стандартний або більший (на телефонах вікна й так на весь екран) */
 @media (min-width: 701px) {

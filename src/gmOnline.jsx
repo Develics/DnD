@@ -25,13 +25,14 @@ const pub = (L) => ({ uid: L.uid, kind: L.kind, ref: L.ref, x: L.x, y: L.y, size
 // scene, world — поточна карта Майстра; cfg — вигляд (сітка, підписи…); netLib — картинки «своїх» персонажів і монстрів;
 // isChar(ref) — чи існує такий персонаж; onMove(гравець, {world, ref, x, y}) — Майстер застосовує хід.
 // strokes, dkey — малюнки олівця на поточній карті; onDraw / onUndraw — гравець намалював або стер свою лінію.
-export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes, dkey, onDraw, onUndraw }) {
+// music — { rev, get() }: що зараз грає в Майстра; rev змінюється, коли гравцям треба про це сказати.
+export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes, dkey, onDraw, onUndraw, music }) {
   const [room, setRoom] = useState(null) // null або { code, status: 'starting' | 'open' | 'error', err }
   const [players, setPlayers] = useState([]) // [{ pid, name, ref, online }]
   const R = useRef({ host: null, pl: new Map(), ver: 0, lib: null, draw: { k: '', list: [], v: 0 } })
   const live = useRef(null)
   useEffect(() => {
-    live.current = { scene, world, cfg, netLib, isChar, onMove, onDraw, onUndraw, players }
+    live.current = { scene, world, cfg, netLib, isChar, onMove, onDraw, onUndraw, players, music }
   })
 
   const sync = useCallback(() => setPlayers([...R.current.pl.values()].map(({ pid, name, ref, online }) => ({ pid, name, ref, online }))), [])
@@ -43,6 +44,19 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
     pl.dv = D.v
     pl.conn.send({ t: 'draw', k: D.k, v: D.v, full: D.list })
   }, [])
+
+  const pushMusic = useCallback((pl) => {
+    if (pl.conn?.open) pl.conn.send({ t: 'music', ...(live.current.music?.get() || { tr: null }) })
+  }, [])
+  // нова пісня, пауза чи перемотка — одразу; решту часу раз на 12 с звіряємо місце, щоб усі чули те саме
+  const rev = music?.rev
+  useEffect(() => {
+    if (room?.status !== 'open') return
+    const all = () => R.current.pl.forEach((pl) => pl.online && pushMusic(pl))
+    all()
+    const id = setInterval(all, 12000)
+    return () => clearInterval(id)
+  }, [room?.status, rev, pushMusic])
 
   const push = useCallback((pl) => {
     const L = live.current
@@ -134,6 +148,7 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
         sync()
         push(pl)
         pushDraw(pl)
+        pushMusic(pl)
         return
       }
       const pl = conn.__pid && Rr.pl.get(conn.__pid)
@@ -153,7 +168,7 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
         pushDraw(pl)
       }
     },
-    [push, pushDraw, sync]
+    [push, pushDraw, pushMusic, sync]
   )
 
   const onConn = useCallback(

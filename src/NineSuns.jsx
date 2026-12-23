@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
@@ -7,10 +7,13 @@ import { useDialog } from './useDialog'
 import { ModalTools } from './modalView'
 import { imageMap } from './assetMap'
 import NineSunsMap from './NineSunsMap'
+import MapView from './MapView'
 import { MAP_W, MAP_H } from './mapSprites'
-import { CITIES } from './citiesData'
+import { CITIES } from './worldCities'
 import { CityPin, CityRail, CityWindow, PersonWindow } from './Cities'
 import StoryVoice from './StoryVoice'
+import SceneCanvas from './SceneCanvas'
+import { suns, SUNS_LOOK } from './worldScenes'
 import './world.css'
 
 // Карта світу: src/assets/worlds/nine-suns-map.*  ·  портрети: src/assets/characters/<id>.*
@@ -20,28 +23,50 @@ const charImgs = load(import.meta.glob('./assets/characters/*', { eager: true, q
 const mapSrc = worldImgs['nine-suns-map']
 const cities = CITIES.filter((c) => c.world === 'sun')
 
+// На широкому екрані меню міст стоїть поза вікном, ліворуч від рамки; на вузькому — під картою
+const wideMq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(min-width: 1180px)') : null
+const onWide = (f) => {
+  wideMq?.addEventListener('change', f)
+  return () => wideMq?.removeEventListener('change', f)
+}
+const isWide = () => !!wideMq?.matches
+
 // mode: null | 'world'
-export default function NineSuns({ mode, setMode }) {
+export default function NineSuns({ mode, setMode, go, setGo }) {
   const { i18n } = useTranslation()
   const l = i18n.language === 'ru' ? 'ru' : 'uk'
   const t = nsUi[l]
   const [char, setChar] = useState(null)
-  const [zoom, setZoom] = useState(false)
+  const [land, setLand] = useState(null) // відкрита країна в меню
+  const wide = useSyncExternalStore(onWide, isWide)
+  const mapApi = useRef(null)
   const [cityId, setCityId] = useState(null) // відкрите місто
   const [who, setWho] = useState(null) // відкритий житель
   const [hot, setHot] = useState(null) // місто під курсором: світиться і в списку, і на карті
+  const [direct, setDirect] = useState(false) // відкрито з пошуку одразу на місті: без вступу
   const city = cities.find((c) => c.id === cityId)
   const worldRef = useRef(null)
   const charRef = useRef(null)
   useDialog(worldRef, mode === 'world')
   useDialog(charRef, !!char)
 
+  // прийшли з пошуку: одразу відкриваємо місто, жителя чи героя
+  useEffect(() => {
+    if (!go || mode !== 'world') return
+    setDirect(true)
+    setChar(characters.find((x) => x.id === go.char) || null)
+    setCityId(go.city || null)
+    setWho(go.who || null)
+    setGo(null)
+  }, [go, mode, setGo])
+
   const close = () => {
     setWho(null)
     setCityId(null)
     setHot(null)
     setChar(null)
-    setZoom(false)
+    setLand(null)
+    setDirect(false)
     setMode(null)
   }
 
@@ -54,7 +79,8 @@ export default function NineSuns({ mode, setMode }) {
       else if (cityId) setCityId(null)
       else if (char) setChar(null)
       else {
-        setZoom(false)
+        setLand(null)
+        setDirect(false)
         setMode(null)
       }
     }
@@ -64,7 +90,15 @@ export default function NineSuns({ mode, setMode }) {
     }
   }, [mode, char, cityId, who, setMode])
 
+  // країна в меню: карта сама підлітає до її міст; закрили — видно всю карту
+  const pickLand = (id) => {
+    setLand(id)
+    if (id) mapApi.current?.fit(cities.filter((c) => c.ru.land === id).map((c) => c.map))
+    else mapApi.current?.reset()
+  }
+
   const c = char ? char[l] : null
+  const rail = mapSrc && <CityRail cities={cities} l={l} hot={hot} land={land} onLand={pickLand} onOpen={setCityId} onHot={setHot} />
 
   return createPortal(
     <>
@@ -81,7 +115,7 @@ export default function NineSuns({ mode, setMode }) {
             <motion.div
               ref={worldRef}
               tabIndex={-1}
-              className="w-modal atlas"
+              className={`w-modal atlas${wide && rail ? ' side' : ''}`}
               role="dialog"
               aria-modal="true"
               aria-label={t.title}
@@ -93,21 +127,22 @@ export default function NineSuns({ mode, setMode }) {
             >
               <button className="g-close" onClick={close} aria-label={t.close}>✕</button>
               <ModalTools />
+              {wide && rail && <aside className="c-side">{rail}</aside>}
               <div className="w-scroll">
                 <h3>{t.title}</h3>
                 <p className="w-tag">{t.tagline}</p>
 
                 {mapSrc && (
-                  <div className="w-atlas">
-                    <div className={`w-map${zoom ? ' zoom' : ''}`} onClick={() => setZoom((z) => !z)} title={t.mapHint}>
+                  <>
+                    <MapView api={mapApi} l={l}>
                       <NineSunsMap alt={t.title}>
                         {cities.map((c) => (
-                          <CityPin key={c.id} city={c} l={l} hot={hot === c.id} onOpen={setCityId} onHot={setHot} W={MAP_W} H={MAP_H} />
+                          <CityPin key={c.id} city={c} l={l} hot={hot === c.id} lit={land === c.ru.land} onOpen={setCityId} onHot={setHot} W={MAP_W} H={MAP_H} />
                         ))}
                       </NineSunsMap>
-                    </div>
-                    <CityRail cities={cities} l={l} hot={hot} onOpen={setCityId} onHot={setHot} />
-                  </div>
+                    </MapView>
+                    {!wide && rail}
+                  </>
                 )}
 
                 <StoryVoice lines={story[l]} title={t.story} l={l} />
@@ -129,6 +164,7 @@ export default function NineSuns({ mode, setMode }) {
                 </div>
               </div>
             </motion.div>
+            {!direct && !go && <SceneCanvas make={suns} look={SUNS_LOOK} />}
           </motion.div>
         )}
       </AnimatePresence>
