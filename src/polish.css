@@ -121,8 +121,6 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events
   content: ''; position: absolute; top: 0; left: 14%; right: 14%; z-index: 5; height: 2px; pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
-/* картки з власною рамкою бога вже оформлені: зайвих ліній не додаємо */
-.g-card.framed::before, .g-card.framed::after { display: none; }
 
 @media (hover: hover) {
   .g-card:hover, .s-item:hover, .s-click:hover { translate: 0 -6px; }
@@ -156,20 +154,10 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events
 .g-modal.s-rar { background-image: radial-gradient(ellipse 70% 38% at 50% 0%, color-mix(in srgb, var(--rar) 20%, transparent), transparent); }
 
 /* ---------------------------------------------------------------------------
-   6. Розділи «Класи» та «Раси» (поки порожні)
+   6. Розділи «Класи» та «Раси»
    --------------------------------------------------------------------------- */
 #classes, #races { padding-top: 76px; padding-bottom: 56px; }
 #classes h2, #races h2 { margin-bottom: 34px; }
-.p-soon {
-  position: relative; max-width: 440px; margin: 0 auto; padding: 96px 30px 30px; text-align: center;
-  color: var(--muted); font-size: 1.35rem; font-style: italic;
-  background: linear-gradient(180deg, #1a102c70, #0b071470); border: 1px dashed #d9a44155; border-radius: 16px;
-}
-.p-soon::before {
-  content: ''; position: absolute; top: 26px; left: 50%; width: 52px; height: 52px; margin-left: -26px; opacity: .85;
-  background: var(--seal) center / contain no-repeat; animation: p-seal 4.5s ease-in-out infinite;
-}
-@keyframes p-seal { 50% { opacity: .4; transform: scale(.94); } }
 
 /* ---------------------------------------------------------------------------
    7. Підвал і кнопка «нагору»
@@ -197,7 +185,7 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events
 @keyframes p-reveal { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .about h2, .g-carousel, .p-soon { animation: p-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    .about h2, .g-carousel { animation: p-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
   }
 }
 
@@ -241,7 +229,7 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero::after, .float::before, .p-soon::before { animation: none; }
+  .hero::after, .float::before { animation: none; }
   .g-card, .s-card, .to-top { transition: none; }
   .g-card:hover, .s-item:hover, .s-click:hover { translate: none; }
 }

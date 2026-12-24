@@ -1,0 +1,12 @@
+/* Малюнки питомців: картинка в картці й портрети у списку */
+.pa-stage {
+  position: relative; flex: none; height: clamp(210px, 38vh, 380px); overflow: hidden;
+  background: var(--sky, #1c1058); border: 1px solid color-mix(in srgb, var(--egg, #d9a441) 60%, transparent); border-radius: 12px;
+  box-shadow: inset 0 0 0 4px #05030a66, 0 8px 26px #0008; user-select: none; -webkit-user-select: none;
+}
+.pa-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pa-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 40px #0006; }
+
+.pa-thumb { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #1a1030; opacity: 0; }
+.pa-thumb.on { opacity: 1; box-shadow: 0 0 0 1px color-mix(in srgb, var(--egg, #d9a441) 60%, transparent), 0 2px 8px #0009; }
+@media (max-width: 700px) { .pa-stage { height: 230px; } }

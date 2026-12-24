@@ -156,7 +156,7 @@ function Panel({ l, onClose }) {
                 <button className={`q-row${i === at ? ' on' : ''}${e.rar ? ` rar-${e.rar}` : ''}`} style={{ '--c': lib.groups[e.g].c }} onClick={() => choose(e)} onPointerMove={() => setCur(i)}>
                   <span className={`q-pic q-${e.g}`}>
                     <i aria-hidden="true">{e.sym}</i>
-                    {e.img && <img src={e.img} className={e.bust ? 'bust' : undefined} alt="" loading="lazy" decoding="async" />}
+                    {e.img && <img src={e.img} className={e.bust ? 'bust' : undefined} style={e.pos && { objectPosition: e.pos }} alt="" loading="lazy" decoding="async" />}
                   </span>
                   <span className="q-txt">
                     <b>

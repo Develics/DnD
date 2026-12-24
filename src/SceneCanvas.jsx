@@ -145,7 +145,9 @@ export default function SceneCanvas({ make, look = PLAIN }) {
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
-    const cut = () => (skip ||= performance.now())
+    const cut = () => {
+      skip ||= performance.now()
+    }
     // перший клік — це той, яким відкрили вікно, тому слухаємо трохи згодом
     const late = setTimeout(() => {
       window.addEventListener('pointerdown', cut)

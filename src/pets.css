@@ -1,123 +1,180 @@
-/* Pets: eggs grid, egg window, pet stat card. Reuses .g-backdrop, .g-modal, .g-close, .g-role from gods.css */
-.about.pets { max-width: 1300px; }
-.p-intro { max-width: 60ch; margin: -24px auto 44px; text-align: center; color: var(--muted); font-size: 1.35rem; font-style: italic; }
-.p-soon { margin: 0 auto; font-style: italic; }
+/* Питомці: список карток і сторінка питомця. Рамка вікна, хрестик і стрілки — з gods.css. Анімацій тут немає */
+.about.pets { max-width: 1660px; }
+.about.pets h2 { margin-bottom: 24px; }
+.p-intro { max-width: 60ch; margin: 0 auto 40px; text-align: center; color: var(--muted); font-size: 1.35rem; font-style: italic; }
+.pets svg, .p-modal .p-mark svg, .p-evo svg { flex: none; width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Eggs: the picture fills the whole card, the description slides up on hover */
-.p-eggs { --cols: 5; --gap: 28px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); max-width: 1240px; margin: 0 auto; }
-.p-egg {
-  --egg: #e8e4d8; --tier: #aeb4bc;
-  position: relative; display: block; flex: 0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)); aspect-ratio: 3 / 4;
-  padding: 0; overflow: hidden; text-align: center; color: inherit; font: inherit; cursor: pointer; border-radius: 16px;
-  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--egg) 35%, #170c2a), #0b0714 72%);
-  border: 1px solid color-mix(in srgb, var(--egg) 40%, #d9a44122);
-  box-shadow: 0 10px 30px #0008, 0 0 22px color-mix(in srgb, var(--egg) 14%, transparent);
-  animation: p-breathe 6s ease-in-out infinite; animation-delay: calc(var(--i) * -.6s);
-  transition: border-color .3s;
+/* Полиця: нашийник із жетонами ліворуч, картки праворуч */
+.p-shelf { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 34px; align-items: start; scroll-margin-top: 92px; }
+.p-main { min-width: 0; }
+.p-main .s-more { transition: none; }
+.p-main .s-more svg { transition: none; }
+
+.p-collar {
+  position: sticky; top: 92px; max-height: calc(100dvh - 108px); padding: 58px 18px 54px; overflow-y: auto; scrollbar-width: none;
+  background:
+    radial-gradient(circle at 50% calc(100% - 24px), #05030a 4.5px, #b98a45 5px 6.5px, transparent 7px),
+    repeating-linear-gradient(90deg, #d9a4418c 0 7px, transparent 7px 13px) 50% 9px / calc(100% - 40px) 1.5px no-repeat,
+    repeating-linear-gradient(180deg, #d9a4418c 0 7px, transparent 7px 13px) 8px 50% / 1.5px calc(100% - 60px) no-repeat,
+    repeating-linear-gradient(180deg, #d9a4418c 0 7px, transparent 7px 13px) calc(100% - 8px) 50% / 1.5px calc(100% - 60px) no-repeat,
+    radial-gradient(120% 60% at 50% 0, #6b3f2499, transparent 70%),
+    linear-gradient(90deg, #1c0f0b, #3a2116 18%, #432719 50%, #3a2116 82%, #1c0f0b);
+  border: 1px solid #0b0504; border-radius: 16px 16px 126px 126px / 16px 16px 46px 46px;
+  box-shadow: 0 18px 44px #000a, inset 0 1px 0 #ffd9a02e, inset 0 0 26px #0009;
 }
-.p-egg[data-tier='uncommon'] { --tier: #4fbf6a; }
-.p-egg[data-tier='rare'] { --tier: #4a90ff; }
-.p-egg[data-tier='epic'] { --tier: #a65cf0; }
-.p-egg[data-tier='mythic'] { --tier: #ff5fa8; }
-.p-egg[data-tier='legendary'] { --tier: #f2b630; }
-/* mythic is the highest tier: a two-colour line and a glowing badge */
-.p-egg[data-tier='mythic']::before { height: 3px; background: linear-gradient(90deg, transparent, #ff5fa8, #f2b630, #ff5fa8, transparent); }
-.p-egg[data-tier='mythic'] .p-egg-tier { background-image: linear-gradient(90deg, #ff5fa833, #f2b63033); box-shadow: 0 0 14px #ff5fa866; }
-@keyframes p-breathe { 50% { box-shadow: 0 10px 30px #0008, 0 0 38px color-mix(in srgb, var(--egg) 26%, transparent); } }
-.p-egg::after { content: ''; position: absolute; inset: 5px; z-index: 4; pointer-events: none; border: 1px solid color-mix(in srgb, var(--egg) 30%, transparent); border-radius: 12px; transition: border-color .3s; }
-.p-egg::before { content: ''; position: absolute; top: 0; left: 14%; right: 14%; z-index: 5; height: 2px; background: linear-gradient(90deg, transparent, var(--tier), transparent); }
-.p-egg:hover, .p-egg:focus-visible { animation: none; border-color: var(--egg); box-shadow: 0 16px 40px #000a, 0 0 46px color-mix(in srgb, var(--egg) 50%, transparent); }
-.p-egg:hover::after, .p-egg:focus-visible::after { border-color: color-mix(in srgb, var(--egg) 65%, transparent); }
+.p-buckle { position: absolute; top: 12px; left: 50%; width: 112px; height: 43px; margin-left: -56px; }
+.pets .p-buckle { width: 112px; height: 43px; fill: none; stroke: #d9a441; stroke-width: 5; filter: drop-shadow(0 3px 3px #000b); }
+.p-buckle circle { fill: #ffe3a0; stroke: #8a6220; stroke-width: 1.5; }
+.p-collar h3 { margin: 16px 0 8px; font: 400 1.12rem/1.2 'Forum', serif; text-align: center; color: #e6bd72; text-shadow: 0 1px 2px #000; }
+.p-collar h3:first-of-type { margin-top: 0; }
 
-.p-egg > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .7s ease; }
-.p-egg:hover > img, .p-egg:focus-visible > img { transform: scale(1.06); }
-.p-egg-sym { position: absolute; inset: 0; display: grid; place-items: center; font-size: 4.5rem; filter: drop-shadow(0 0 18px var(--egg)); }
-.p-egg-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: #05030a; opacity: 0; transition: opacity .35s ease; }
-.p-egg:hover .p-egg-shade, .p-egg:focus-visible .p-egg-shade { opacity: .5; }
-.p-egg-tier { position: absolute; top: 12px; left: 12px; z-index: 3; padding: 2px 11px; font: 400 .95rem 'Forum', serif; color: var(--tier); background: #05030acc; border: 1px solid color-mix(in srgb, var(--tier) 55%, transparent); border-radius: 999px; }
+/* Жетон: металевий кружок із гравіюванням, назва, кількість. Вибраний жетон латунний */
+.p-tag { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 11px; width: 100%; padding: 3px 13px 3px 4px; text-align: left; color: #f0dcbc; font: 400 1.13rem/1.15 'Forum', serif; cursor: pointer; background: none; border: 1px solid transparent; border-radius: 999px; }
+.p-tag i { display: grid; place-items: center; width: 34px; height: 34px; color: #2c1a0c; font-size: 1.12rem; background: radial-gradient(circle at 34% 28%, #d8c7a8, #8d7650 58%, #55432a); border-radius: 50%; box-shadow: inset 0 0 0 2px #3a2814a6, 0 2px 4px #000a; }
+.p-tag small { font: 600 1.05rem 'Cormorant Garamond', serif; font-variant-numeric: lining-nums !important; color: #c9a878; }
+.p-tag:hover:enabled, .p-tag:focus-visible { border-color: #d9a441a6; background: #0000003d; }
+.p-tag[aria-pressed='true'] { color: #2a1707; background: linear-gradient(180deg, #ffe5a6, #d9a441 55%, #a87526); border-color: #ffe9b8; box-shadow: 0 3px 10px #0009; }
+.p-tag[aria-pressed='true'] i { background: radial-gradient(circle at 34% 28%, #fff6dc, #f0c768 60%, #b07f2e); }
+.p-tag[aria-pressed='true'] small { color: #4a2c0c; }
 
-/* Name plate at the bottom; the description grows out of it on hover */
-.p-egg-plate {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 48px 16px 20px; background: linear-gradient(180deg, transparent, #06030cc4 48%, #06030cee);
-  transition: padding .35s ease;
+.p-studs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.p-studs button { padding: 6px 4px; color: #f0dcbc; font: 400 1.02rem/1.15 'Forum', serif; cursor: pointer; background: #00000042; border: 1px solid #d9a44145; border-radius: 7px; }
+.p-studs button:hover:enabled, .p-studs button:focus-visible { border-color: #ffd98a; }
+.p-studs button[aria-pressed='true'] { color: #2a1707; background: linear-gradient(180deg, #ffe5a6, #d9a441 60%, #a87526); border-color: #ffe9b8; }
+.p-tag:disabled, .p-studs button:disabled { opacity: .38; cursor: default; }
+
+/* Картки */
+.p-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; list-style: none; }
+.p-card {
+  position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; text-align: left; color: inherit; font: inherit; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--pet) 26%, #170c2a), #0b0714 74%);
+  border: 1px solid color-mix(in srgb, var(--pet) 46%, #9a6f2266); border-radius: 12px; box-shadow: 0 10px 30px #0008;
 }
-.p-egg:hover .p-egg-plate, .p-egg:focus-visible .p-egg-plate { padding-top: 20px; }
-.p-egg-name { font: 400 clamp(1.2rem, 1.9vw, 1.45rem)/1.15 'Forum', serif; text-wrap: balance; color: var(--egg); text-shadow: 0 0 18px color-mix(in srgb, var(--egg) 45%, transparent), 0 1px 6px #000; }
-.p-egg-pips { display: flex; gap: 5px; }
-.p-egg-pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--egg); opacity: .6; transition: opacity .25s, transform .25s; transition-delay: calc(var(--k) * 40ms); }
-.p-egg:hover .p-egg-pips i, .p-egg:focus-visible .p-egg-pips i { opacity: 1; transform: scale(1.3); }
-.p-egg-more { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .4s ease, opacity .35s ease; }
-.p-egg:hover .p-egg-more, .p-egg:focus-visible .p-egg-more { grid-template-rows: 1fr; opacity: 1; }
-.p-egg-inner { min-height: 0; overflow: hidden; }
-.p-egg-desc { display: -webkit-box; margin-top: 6px; color: var(--parchment); font-size: 1rem; line-height: 1.3; text-shadow: 0 1px 6px #000; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.p-card::before { content: ''; position: absolute; top: 0; left: 14%; right: 14%; z-index: 4; height: 2px; background: linear-gradient(90deg, transparent, var(--pet), transparent); }
+.p-card::after { content: ''; position: absolute; inset: 5px; z-index: 4; pointer-events: none; border: 1px solid color-mix(in srgb, var(--pet) 30%, transparent); border-radius: 8px; }
+.p-card:hover, .p-card:focus-visible { border-color: var(--pet); box-shadow: 0 12px 34px #000a, 0 0 34px color-mix(in srgb, var(--pet) 38%, transparent); }
+.p-card:hover::after, .p-card:focus-visible::after { border-color: color-mix(in srgb, var(--pet) 70%, transparent); }
+.p-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.p-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; padding: 64px 20px 20px; background: linear-gradient(transparent, #05030ab8 42%, #05030af2); }
+.p-name strong { display: block; font: 400 1.65rem/1.15 'Forum', serif; color: color-mix(in srgb, var(--pet) 62%, #fff4d6); text-shadow: 0 1px 8px #000; }
+.p-name b { font-variant-numeric: lining-nums !important; }
+.p-name span { display: block; margin-top: 4px; color: var(--parchment); font-size: 1.12rem; font-style: italic; line-height: 1.3; text-shadow: 0 1px 6px #000; }
 
-/* Egg picture in the window (big) */
-.p-egg-img { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; margin-bottom: 6px; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--egg) 35%, #170c2a), #0b0714 72%); }
-.p-egg-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-
-/* Egg window: list on the left, opened pet card in the centre */
-.g-modal.p-modal { width: min(1180px, 100%); height: min(800px, 92vh); max-height: none; padding: 24px; }
-.p-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 26px; flex: 1; min-height: 0; }
-.p-side { display: flex; flex-direction: column; min-height: 0; padding-right: 22px; border-right: 1px solid var(--line, #d9a44133); }
-.g-modal .p-side h3 { font-size: 1.8rem; line-height: 1.15; }
-.p-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.p-pname { padding-right: 44px; }
-.p-sec { margin: 14px 0 6px; font: 400 1.5rem 'Forum', serif; color: var(--gold); }
-.p-edesc { color: var(--muted); font-size: 1.2rem; }
-.p-hint { color: var(--gold); font-style: italic; }
-.p-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 46ch; margin: auto; text-align: center; }
-.p-egg-img.big { width: min(240px, 60%); margin: 0; overflow: hidden; border: 1px solid var(--egg); border-radius: 50%; }
-.p-egg-img.big img { object-fit: contain; }
-
-/* Die + list of pets */
-.p-roll { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
-.p-die { position: relative; width: 84px; height: 84px; padding: 0; color: var(--gold); background: none; border: 0; cursor: pointer; }
-.p-die canvas { position: absolute; inset: -25%; width: 150%; height: 150%; pointer-events: none; }
-.p-rollcap { font: 400 1.25rem 'Forum', serif; color: var(--gold); }
-.p-list { display: flex; flex-direction: column; flex: 1; gap: 8px; min-height: 0; margin: 0; padding: 0 8px 0 0; overflow-y: auto; list-style: none; scrollbar-color: var(--gold-deep) transparent; }
-.p-list button {
-  display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 14px; text-align: left;
-  color: inherit; font: inherit; font-size: 1.2rem; cursor: pointer;
-  background: #0b0714; border: 1px solid var(--line-strong, #d9a44166); border-radius: 8px;
-  transition: border-color .2s, background .2s;
+/* Позначення: звідки питомець узявся; зірка — особлива еволюція */
+.p-mark {
+  display: inline-flex; align-items: center; gap: 7px; padding: 3px 12px 3px 9px; font: 400 1rem/1.5 'Forum', serif; white-space: nowrap;
+  color: color-mix(in srgb, var(--pet) 74%, #fff); background: #07040fd9; border: 1px solid color-mix(in srgb, var(--pet) 50%, transparent); border-radius: 999px;
 }
-.p-list button:hover, .p-list button.on { border-color: var(--gold); background: #d9a44118; }
-.p-num { flex: none; min-width: 2ch; font-family: 'Forum', serif; color: var(--gold); }
+.p-card > .p-mark { position: absolute; top: 14px; left: 14px; z-index: 3; }
+.p-card > .p-mark.star { left: auto; right: 14px; width: 32px; height: 32px; justify-content: center; padding: 0; }
+.p-mark.star { color: #ffe3a0; border-color: #d9a441a6; }
+.p-mark.star svg, .p-evo svg { fill: currentColor; stroke: none; }
 
-/* Pet card */
-.p-stages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 14px; color: var(--muted); }
-.p-stages span { margin-right: 6px; }
-.p-stages button {
-  width: 40px; height: 40px; color: var(--muted); font: 400 1.2rem 'Forum', serif; cursor: pointer;
-  background: none; border: 1px solid var(--gold-deep); border-radius: 50%; transition: background .2s, color .2s;
-}
-.p-stages button:hover { color: var(--gold); }
-.p-stages button.on { color: var(--night); background: var(--gold); border-color: var(--gold); }
-.p-scroll { flex: 1; min-height: 0; padding-right: 10px; overflow-y: auto; scrollbar-color: var(--gold-deep) transparent; }
-.p-stat { padding: 16px 18px; font-size: 1.2rem; background: #0f141c; border: 1px solid #263140; border-radius: 10px; }
-.p-stat p { margin: 4px 0; line-height: 1.4; }
-.p-stat b { margin-right: 4px; color: #fff; }
-.p-blue { color: #8fb0ff; }
-.p-abil { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
-.p-abil > div { overflow: hidden; text-align: center; background: #1b222c; border-radius: 8px; }
-.p-ah { padding: 6px 4px; font-weight: 700; letter-spacing: .04em; color: #fff; background: #2a3340; }
-.p-av { padding: 8px 4px; font-size: 1.25rem; color: #8fb0ff; }
-.p-trait { margin: 8px 0; font-size: 1.2rem; line-height: 1.5; }
-.p-trait b { color: var(--gold); }
-.p-new { margin-left: 8px; padding: 1px 9px; font-size: .85rem; color: var(--night); background: var(--gold); border-radius: 999px; }
+/* Сторінка питомця. Висота не більша за «збільшене» вікно, щоб кнопка ⤢ завжди збільшувала */
+.g-modal.p-modal { width: min(1220px, 100%); height: min(880px, calc(100dvh - 96px)); max-height: none; padding: 28px; }
+.p-mood { position: absolute; inset: 7px; overflow: hidden; border-radius: 10px; pointer-events: none; }
+.p-mood img { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(46px) saturate(1.25); opacity: .34; }
+.p-mood::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #05040873, #050408d9 46%, #050408ee); }
+.p-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); gap: 34px; }
 
-/* Nine menu links fit in one row on wide screens */
+.p-left { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.p-pic { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; }
+.p-pic img { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border: 1px solid color-mix(in srgb, var(--pet) 55%, transparent); border-radius: 12px; box-shadow: 0 14px 40px #000b, 0 0 44px color-mix(in srgb, var(--pet) 20%, transparent); }
+.p-start { flex: none; padding: 12px 18px 13px; background: #0a0614d9; border: 1px solid color-mix(in srgb, var(--pet) 34%, transparent); border-left: 3px solid var(--pet); border-radius: 10px; }
+.p-start p { font-size: 1.22rem; line-height: 1.4; }
+.p-start b { font: 400 1.15rem 'Forum', serif; color: color-mix(in srgb, var(--pet) 74%, #fff); }
+.p-start small { display: block; margin-top: 3px; color: var(--muted); font-size: 1rem; font-style: italic; line-height: 1.35; }
+
+.p-scroll { min-width: 0; min-height: 0; padding-right: 16px; overflow-y: auto; scrollbar-color: var(--gold-deep) transparent; }
+.p-marks { display: flex; flex-wrap: wrap; gap: 8px; padding-right: 44px; margin-bottom: 12px; }
+.g-modal .p-head h3 { font-size: 2.6rem; line-height: 1.1; color: color-mix(in srgb, var(--pet) 55%, #ffe9b8); }
+.p-head .g-role { margin: 4px 0 14px; font-size: 1.25rem; }
+.p-desc { font-size: 1.3rem; line-height: 1.5; }
+.p-evo { display: flex; gap: 12px; margin-top: 14px; font-size: 1.3rem; line-height: 1.5; font-style: italic; color: #ffe3a0; }
+.p-evo svg { margin-top: .24em; }
+.p-sec { display: flex; align-items: center; gap: 12px; margin: 28px 0 14px; font: 400 1.55rem/1.2 'Forum', serif; color: var(--gold); }
+.p-sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #d9a44166, transparent); }
+
+/* рівні цифри, щоб 11 не читалося як II */
+.p-scroll * { font-variant-numeric: lining-nums !important; }
+
+/* Характеристика */
+.p-vital { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.p-abil { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 10px 0 16px; }
+.p-vital > div, .p-abil > div { padding: 9px 8px 10px; text-align: center; background: #0d0818d9; border: 1px solid #ffffff17; border-radius: 10px; }
+.p-vital dt, .p-abil dt { color: var(--muted); font-size: 1rem; line-height: 1.25; }
+.p-vital dd, .p-abil dd { font: 400 1.7rem/1.2 'Forum', serif; color: var(--parchment); }
+.p-vital small, .p-abil small { display: block; font: 400 1rem/1.25 'Cormorant Garamond', serif; color: color-mix(in srgb, var(--pet) 74%, #fff); }
+.p-abil dt { font: 400 1rem/1.3 'Forum', serif; letter-spacing: .04em; }
+.p-abil > .best { background: color-mix(in srgb, var(--pet) 17%, #0d0818); border-color: color-mix(in srgb, var(--pet) 62%, transparent); }
+.p-abil > .best dt { color: color-mix(in srgb, var(--pet) 70%, #fff); }
+.p-line { margin-top: 4px; font-size: 1.2rem; line-height: 1.45; }
+.p-line b { font-weight: 600; color: var(--gold); }
+
+/* Навички */
+.p-base { display: grid; gap: 10px; list-style: none; }
+.p-base li { padding: 12px 18px 13px; background: linear-gradient(100deg, color-mix(in srgb, var(--pet) 13%, #0d0818), #0d0818e6 70%); border: 1px solid color-mix(in srgb, var(--pet) 28%, transparent); border-left: 3px solid var(--pet); border-radius: 10px; }
+.p-base h5 { font: 400 1.35rem/1.25 'Forum', serif; color: #ffe9b8; }
+.p-base h5 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+.p-base h5 span { font: italic 400 1.05rem/1.4 'Cormorant Garamond', serif; color: color-mix(in srgb, var(--pet) 74%, #fff); }
+.p-base p { margin-top: 3px; font-size: 1.2rem; line-height: 1.45; }
+
+/* Історія й особлива еволюція */
+.p-story { margin-bottom: .7em; font-size: 1.25rem; line-height: 1.55; }
+.p-rest { margin: 26px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 1.15rem; font-style: italic; line-height: 1.45; }
+
+/* Меню в шапці вміщається в один рядок на широких екранах */
 @media (min-width: 801px) { .top nav { gap: 20px; } }
-@media (max-width: 1100px) { .p-eggs { --cols: 3; } }
-@media (max-width: 700px) {
-  .p-eggs { --cols: 2; --gap: 14px; }
-  .p-egg-tier { top: 8px; left: 8px; padding: 1px 8px; font-size: .8rem; }
-  .p-egg-plate { padding: 36px 10px 14px; }
-  .g-modal.p-modal { height: 92vh; padding: 22px 16px 16px; }
-  .p-layout { grid-template-columns: 1fr; gap: 16px; overflow-y: auto; }
-  .p-side { padding: 0 0 14px; border-right: 0; border-bottom: 1px solid var(--line, #d9a44133); }
-  .p-list { flex: none; max-height: 210px; }
-  .p-scroll { overflow: visible; }
+
+/* Вузька картка: позначення дрібніше, щоб не торкалося зірки */
+.p-grid > li { container-type: inline-size; }
+@container (max-width: 240px) {
+  .p-card > .p-mark { top: 11px; left: 11px; gap: 5px; padding: 1px 9px 1px 7px; font-size: .88rem; }
+  .p-card > .p-mark.star { top: 11px; right: 11px; width: 26px; height: 26px; }
 }
-@media (prefers-reduced-motion: reduce) { .p-egg { animation: none; transition: none; } .p-egg > img, .p-egg-more, .p-egg-shade, .p-egg-plate, .p-egg-pips i { transition: none; } }
+/* Невисокий екран: нашийник щільніший, щоб умістився цілком */
+@media (max-height: 990px) and (min-width: 961px) {
+  .p-collar { padding: 52px 16px 40px; }
+  .p-buckle { top: 8px; }
+  .p-collar h3 { margin: 9px 0 5px; font-size: 1.05rem; }
+  .p-tag { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 9px; padding: 1px 11px 1px 3px; font-size: 1.05rem; }
+  .p-tag i { width: 26px; height: 26px; font-size: .92rem; box-shadow: inset 0 0 0 1px #3a2814a6, 0 1px 3px #000a; }
+  .p-studs { gap: 5px; }
+  .p-studs button { padding: 4px 2px; font-size: .95rem; }
+}
+@media (max-width: 1240px) { .p-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } .p-shelf { grid-template-columns: 236px minmax(0, 1fr); gap: 24px; } }
+/* Вузький екран: нашийник лягає впоперек, рядки гортаються пальцем */
+@media (max-width: 960px) {
+  .p-shelf { grid-template-columns: minmax(0, 1fr); }
+  .p-collar { position: relative; top: 0; max-height: none; padding: 16px 0 16px; border-radius: 14px; background:
+    repeating-linear-gradient(90deg, #d9a4418c 0 7px, transparent 7px 13px) 50% 6px / calc(100% - 24px) 1.5px no-repeat,
+    repeating-linear-gradient(90deg, #d9a4418c 0 7px, transparent 7px 13px) 50% calc(100% - 6px) / calc(100% - 24px) 1.5px no-repeat,
+    linear-gradient(180deg, #24130d, #432719 30%, #3a2116 70%, #1c0f0b); }
+  .p-buckle, .p-collar h3 { display: none; }
+  .p-tags, .p-studs { display: flex; gap: 8px; padding: 3px 14px; overflow-x: auto; scrollbar-width: none; }
+  .p-studs { margin-top: 9px; }
+  .p-tag { flex: none; width: auto; min-height: 44px; background: #00000038; }
+  .p-studs button { flex: none; min-height: 40px; padding: 6px 15px; }
+}
+@media (max-width: 1080px) { .p-abil { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .p-body { gap: 24px; } }
+@media (max-width: 700px) {
+  .p-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .p-card::after { inset: 4px; }
+  .p-card > .p-mark { top: 9px; left: 9px; gap: 5px; padding: 1px 9px 1px 7px; font-size: .84rem; }
+  .p-card > .p-mark:not(.star) { padding: 1px 9px; }
+  .p-card > .p-mark:not(.star) svg { display: none; }
+  .p-card > .p-mark.star { right: 9px; top: 9px; width: 25px; height: 25px; }
+  .p-name { padding: 44px 13px 13px; }
+  .p-name strong { font-size: 1.25rem; }
+  .p-name span { font-size: .98rem; line-height: 1.22; }
+  .g-modal.p-modal { height: 92dvh; padding: 18px 16px 72px; }
+  .p-body { display: block; overflow-y: auto; margin-right: -8px; padding-right: 8px; }
+  .p-left { margin-bottom: 18px; }
+  .p-pic img { max-height: 58dvh; }
+  .p-scroll { padding-right: 0; overflow: visible; }
+  .p-marks { padding-right: 0; }
+  .g-modal .p-head h3 { font-size: 2.1rem; }
+  .p-modal > .g-close { background: #0a0514cc; border-radius: 50%; }
+}
+@media (max-width: 380px) { .p-card > .p-mark.star { top: 40px; } }

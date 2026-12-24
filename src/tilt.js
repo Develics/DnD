@@ -1,5 +1,5 @@
 // Картки повертаються за мишкою, як справжні: слухач один на всю сторінку, стилі — у cardfx.css.
-const SEL = '.s-card:not(.cl-card), .g-card, .p-egg'
+const SEL = '.s-card:not(.cl-card), .g-card'
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {

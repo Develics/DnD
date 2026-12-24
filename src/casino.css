@@ -181,7 +181,7 @@
 
 @media (max-width: 760px) {
   .k-modal { height: 96dvh; max-width: calc(100vw - 16px); padding: 18px 12px 12px; }
-  .g-backdrop:has(> .k-modal), .g-backdrop:has(> .au-modal) { padding: 8px; }
+  .g-backdrop:has(> .k-modal) { padding: 8px; }
   .k-head { flex-direction: column; gap: 6px; padding-right: 40px; }
   .k-head h3 { font-size: 1.8rem; }
   .k-head .g-role { margin: 0; }

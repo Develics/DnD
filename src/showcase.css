@@ -150,3 +150,12 @@
 @keyframes gm-launch-spin { to { transform: rotate(360deg); } }
 @media (max-width: 520px) { .gm-launch { font-size: 1.25rem; padding-right: 22px; } }
 @media (prefers-reduced-motion: reduce) { .gm-launch::before { animation: none; } .gm-launch, .gm-launch-ico { transition: none; } }
+
+/* Мантії у вікні видно на повен зріст */
+@media (min-width: 801px) {
+  .s-tall .g-body { grid-template: minmax(0, 1fr) / fit-content(280px) minmax(0, 1fr); }
+  .s-tall .g-portrait { aspect-ratio: auto; max-height: 100%; }
+  .s-tall .g-portrait img { position: relative; display: block; width: auto; height: auto; max-width: 100%; max-height: calc(min(584px, 88vh - 56px) / var(--mv-z, 1)); }
+  html[data-mv-big] .s-tall .g-body { grid-template-columns: fit-content(560px) minmax(0, 1fr); }
+  html[data-mv-big] .s-tall .g-portrait img { max-height: calc((100dvh - 158px) / var(--mv-z, 1)); }
+}

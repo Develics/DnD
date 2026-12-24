@@ -144,3 +144,9 @@
   .g-arrow-prev { left: 18px; }
   .g-arrow-next { right: 18px; }
 }
+
+/* Телефон: картинка зверху на всю ширину, тож хрестик має лежати поверх неї */
+@media (max-width: 760px) {
+  .g-modal > .g-close { z-index: 5; }
+  .g-modal:has(.g-portrait) > .g-close { background: #0a0514cc; border-radius: 50%; }
+}

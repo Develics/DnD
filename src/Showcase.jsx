@@ -12,7 +12,7 @@ import { useDialog } from './useDialog'
 import { ModalTools } from './modalView'
 import { imageMap } from './assetMap'
 import { openThing, useOpener } from './openThing'
-import AuctionBanner from './AuctionBanner'
+import LootBanner, { LootRoll } from './LootBanner'
 import './showcase.css'
 
 // Вікна світів важкі (карта, 51 місто, історії), тому вантажаться окремо: коли навели мишку на світ або відкрили його
@@ -31,7 +31,7 @@ const load = (files) => imageMap(files, norm)
 const artImgs = load(import.meta.glob('./assets/artifacts/*', { eager: true, query: '?url', import: 'default' }))
 const weaponImgs = load(import.meta.glob('./assets/weapons/*', { eager: true, query: '?url', import: 'default' }))
 const armorImgs = load(import.meta.glob('./assets/armor/*', { eager: true, query: '?url', import: 'default' }))
-// картинка речі за її розділом (потрібна аукціону)
+// картинка речі за її розділом (потрібна скрині здобичі)
 export const itemImg = (kind, it) => ({ artifacts: artImgs, weapons: weaponImgs, armor: armorImgs })[kind][norm(it.image || '')]
 const worldImgs = load(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' }))
 
@@ -91,7 +91,7 @@ export const GODS = Object.fromEntries([...gods.map((g) => [g.id, g, 'gods']), .
 // Рядок шкоди: або готовий текст зброї, або кубики з типом шкоди
 export const dmgLine = (it, l) => it[l].damage || (it.dmg ? `${it.dmg[0]} ${wx[l].dt[it.dmg[1]]}` : '')
 
-// Хват, шкода, властивості, володіння й майстерність зброї
+// Хват, шкода, властивості, володіння й прийом зброї
 export function WeaponStats({ it, l }) {
   const T = wx[l]
   if (!it.grip) return null
@@ -116,6 +116,11 @@ export function WeaponStats({ it, l }) {
       {m && (
         <li>
           <b>{T.masteryL}</b> {m[0]}. <span>{m[1]}</span>
+        </li>
+      )}
+      {tags.includes('firearm') && (
+        <li>
+          <b>{T.smokeL}</b> <span>{T.smoke}</span>
         </li>
       )}
     </ul>
@@ -158,6 +163,12 @@ const has = (it, k) => {
   return KINDS.includes(k) ? it.kind === k : it.rarity === k
 }
 const subLine = (it, l) => dmgLine(it, l) || (it.kind && it.ac != null ? `${arui[l].ac}: ${it.ac}` : '')
+
+// Що витягне зі скрині кнопка під списком: з урахуванням вибраного фільтра
+const lootFor = (id, f) => {
+  const cat = f === 'shield' || f === 'ring' ? f : id
+  return { cat, sub: ['divine', 'unique', 'grondar'].includes(f) || (cat === 'armor' && KINDS.includes(f)) ? f : '', rar: RANK[f] ? [f] : [] }
+}
 
 // Картка показує лише картинку й назву (і шкоду чи захист, якщо вони є). Опис відкривається по кліку.
 function Items({ items, imgs, id, title, filters }) {
@@ -248,7 +259,7 @@ function Items({ items, imgs, id, title, filters }) {
                   : {})}
               >
                 <span className="g-sym">{it.symbol}</span>
-                {src && <img src={src} alt="" loading="lazy" decoding="async" />}
+                {src && <img src={src} style={it.pos && { objectPosition: it.pos }} alt="" loading="lazy" decoding="async" />}
                 <span className="g-name">
                   <strong>{it[l].name}</strong>
                   {subLine(it, l) && <span>{subLine(it, l)}</span>}
@@ -260,14 +271,17 @@ function Items({ items, imgs, id, title, filters }) {
           })}
         </motion.div>
       </div>
-      {canFold && (
-        <button className="s-more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          <span>{open ? SX[l].less : `${SX[l].more} (${shown.length})`}</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
-      )}
+      <div className="s-acts">
+        {canFold && (
+          <button className="s-more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+            <span>{open ? SX[l].less : `${SX[l].more} (${shown.length})`}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        )}
+        <LootRoll go={lootFor(id, f)} more={f !== 'all' && lootFor(id, f).cat === id ? chipLabel(l, f) : ''} />
+      </div>
 
       {createPortal(
         <AnimatePresence>
@@ -282,7 +296,7 @@ function Items({ items, imgs, id, title, filters }) {
               <motion.div
                 ref={dialogRef}
                 tabIndex={-1}
-                className={`g-modal s-modal${rar(sel)}`}
+                className={`g-modal s-modal${sel.kind === 'robe' ? ' s-tall' : ''}${rar(sel)}`}
                 role="dialog"
                 aria-modal="true"
                 aria-label={sel[l].name}
@@ -299,7 +313,7 @@ function Items({ items, imgs, id, title, filters }) {
                 <div className="g-body">
                   <figure className="g-portrait">
                     <span className="g-sym">{sel.symbol}</span>
-                    {imgs[norm(sel.image || '')] && <img src={imgs[norm(sel.image || '')]} alt={sel[l].name} />}
+                    {imgs[norm(sel.image || '')] && <img src={imgs[norm(sel.image || '')]} style={sel.pos && { objectPosition: sel.pos }} alt={sel[l].name} />}
                   </figure>
                   <div className="g-text">
                     <div className="g-head">
@@ -380,7 +394,7 @@ export function Armor() {
   return (
     <>
       <Items items={armor} imgs={armorImgs} id="armor" title={arui[l].title} filters={KINDS} />
-      <AuctionBanner />
+      <LootBanner />
     </>
   )
 }

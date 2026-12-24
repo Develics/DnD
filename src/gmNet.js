@@ -12,7 +12,6 @@ export const validCode = (s) => typeof s === 'string' && /^[A-HJKMNP-Z2-9]{8}$/.
 
 // для перевірки на власному сервері: window.__GM_BROKERS__ = ['ws://127.0.0.1:9001']
 const brokers = () => (typeof window !== 'undefined' && Array.isArray(window.__GM_BROKERS__) && window.__GM_BROKERS__) || BROKERS
-export const brokerCount = () => brokers().length
 const loadMqtt = () => import('mqtt').then((m) => m.default || m)
 const topic = (code, k) => `dnd-tavern/${code}/${k}`
 const rid = () => Math.random().toString(36).slice(2, 8)

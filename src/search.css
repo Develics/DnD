@@ -66,7 +66,7 @@
   .q-keys { display: none; }
   .top-tools { gap: 6px; }
 }
-/* Вузький телефон: у шапці лишається лупа, аукціон відкривається кнопкою під «Бронею» або через пошук */
+/* Вузький телефон: у шапці лишається лупа, скриня здобичі відкривається з банера під «Бронею», з розділів або через пошук */
 @media (max-width: 480px) {
   .top-tools .top-ico + .top-ico { display: none; }
   header.top { gap: 8px; padding-inline: 4vw; } .top .brand { font-size: 1.12rem; min-width: 0; }
@@ -76,3 +76,11 @@
 }
 @media (max-width: 380px) { .top .lang button { padding-inline: 7px; } html[lang='ru'] .top .brand { font-size: .87rem; } }
 @media (prefers-reduced-motion: reduce) { .q-res li { animation: none; } .top-ico svg { transition: none; } }
+
+/* Російська назва довша: на ноутбуках стискаємо шапку, щоб перемикач мови не вилазив за край */
+@media (min-width: 1241px) and (max-width: 1560px) {
+  html[lang='ru'] header.top { padding-inline: 3vw; } html[lang='ru'] .top .brand { font-size: 1.25rem; } html[lang='ru'] .top nav { gap: 14px; }
+}
+@media (min-width: 1241px) and (max-width: 1380px) {
+  html[lang='ru'] header.top { gap: 12px; } html[lang='ru'] .top .brand { font-size: 1.1rem; } html[lang='ru'] .top nav { gap: 10px; font-size: .95em; }
+}

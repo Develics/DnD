@@ -8,7 +8,7 @@ import { newGods } from './godsData'
 import { Armor, Artifacts, Weapons, Worlds } from './Showcase'
 import Casino from './Casino'
 import SiteSearch from './SiteSearch'
-import { AuctionIcon } from './AuctionBanner'
+import { LootButton } from './LootBanner'
 import Die3D from './Die3D'
 import HeroFog from './HeroFog'
 import './tilt'
@@ -245,7 +245,7 @@ export default function App() {
         </nav>
         <div className="top-tools">
           <SiteSearch />
-          <AuctionIcon />
+          <LootButton />
         </div>
         <LangSwitch />
         <button className="menu-btn" aria-expanded={menu} aria-controls="site-nav" aria-label={t('nav.menu')} onClick={() => setMenu((m) => !m)}>

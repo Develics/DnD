@@ -5,7 +5,9 @@ import { perks } from './perks'
 import { artifacts } from './artifactsData'
 import { weapons } from './weaponsData'
 import { armor, arui } from './armorData'
-import { EGGS, PETS } from './petsData'
+import { MARKS, PETS } from './petsData'
+import { potions } from './lootData'
+import { LT } from './lootText'
 import { worlds } from './worldsData'
 import { CITIES } from './worldCities'
 import { characters } from './nineSunsData'
@@ -20,10 +22,11 @@ const IMG = {
   artifacts: glob(import.meta.glob('./assets/artifacts/*', { eager: true, query: '?url', import: 'default' })),
   weapons: glob(import.meta.glob('./assets/weapons/*', { eager: true, query: '?url', import: 'default' })),
   armor: glob(import.meta.glob('./assets/armor/*', { eager: true, query: '?url', import: 'default' })),
-  eggs: glob(import.meta.glob('./assets/eggs/*', { eager: true, query: '?url', import: 'default' })),
+  pets: glob(import.meta.glob('./assets/pets/*', { eager: true, query: '?url', import: 'default' })),
+  loot: glob(import.meta.glob('./assets/loot/*', { eager: true, query: '?url', import: 'default' })),
   worlds: glob(import.meta.glob('./assets/worlds/*', { eager: true, query: '?url', import: 'default' })),
   chars: glob(import.meta.glob('./assets/characters/*', { eager: true, query: '?url', import: 'default' })),
-  cls: glob(import.meta.glob(['./assets/classes/*', './assets/races/*', './assets/art/*'], { eager: true, query: '?url', import: 'default' })),
+  cls: glob(import.meta.glob(['./assets/classes/*', './assets/races/*'], { eager: true, query: '?url', import: 'default' })),
 }
 const pic = (set, name) => (name ? IMG[set][norm(name)] : undefined)
 
@@ -46,6 +49,7 @@ export const GROUPS = {
   artifacts: { uk: 'Артефакти', ru: 'Артефакты', c: '#d99bff' },
   weapons: { uk: 'Зброя', ru: 'Оружие', c: '#ff8f7a' },
   armor: { uk: 'Броня', ru: 'Броня', c: '#8fc4e8' },
+  potions: { uk: 'Зілля', ru: 'Зелья', c: '#7be0c0' },
   pets: { uk: 'Питомці', ru: 'Питомцы', c: '#8fdc9c' },
   worlds: { uk: 'Світи й герої', ru: 'Миры и герои', c: '#7ad0ff' },
   places: { uk: 'Міста й села', ru: 'Города и сёла', c: '#e8b86a' },
@@ -89,9 +93,17 @@ for (const [arr, at] of [[gods, 'gods'], [newGods, 'new-gods']])
 artifacts.forEach(item('artifacts'))
 weapons.forEach(item('weapons'))
 armor.forEach(item('armor'))
+potions.forEach((p) =>
+  put('potions', { sec: 'loot', at: 'loot', cat: 'potions', list: true, pick: { k: 'potions', id: p.id, rarity: p.rarity } }, both((l) => p[l].name), both((l) => `${LT[l].kind.potions} · ${LT[l].is[p.rarity]}`), both((l) => p[l].desc), { img: pic('loot', p.image), sym: p.symbol, rar: p.rarity })
+)
 
-EGGS.forEach((e) => put('pets', { sec: 'pets', at: 'pets', id: e.id }, both((l) => e[l].name), both((l) => e[l].type), both((l) => e[l].desc), { img: pic('eggs', e.id), sym: e.sym }))
-PETS.forEach((p) => put('pets', { sec: 'pets', at: 'pets', id: p.id }, p.name, both((l) => EGGS[p.egg][l].name), both(() => ''), { img: pic('eggs', EGGS[p.egg].id), sym: EGGS[p.egg].sym }))
+PETS.filter((p) => pic('pets', p.id)).forEach((p) =>
+  put('pets', { sec: 'pets', at: 'pets', id: p.id }, both((l) => p[l].name), both((l) => p[l].tag), both((l) => [MARKS[p.mark][l === 'ru' ? 1 : 0], p[l].start, p[l].desc, ...p[l].base.flatMap(([, n, t]) => [n, t]), p[l].story, p[l].evo].filter(Boolean).join(' ')), {
+    img: pic('pets', p.id),
+    sym: p.sym,
+    pos: p.pos,
+  })
+)
 
 const SUN = { sec: 'worlds', at: 'worlds', id: 'nine-suns' }
 worlds.forEach((w) => put('worlds', { sec: 'worlds', at: 'worlds', id: w.id }, both((l) => w[l].name), both((l) => (l === 'ru' ? 'Мир' : 'Світ')), both((l) => w[l].tag || ''), { img: pic('worlds', w.image), sym: w.symbol }))
@@ -118,7 +130,7 @@ for (const [arr, sec, kind] of [[CLASSES, 'classes', { uk: 'Клас', ru: 'Кл
 
 const tools = [
   ['gm', '✦', ['Майстер гри', 'Мастер игры'], ['Арена, монстри, карти, музика, кімната для гравців', 'Арена, монстры, карты, музыка, комната для игроков'], 'бестиарий бій гравці музика плейлист ініціатива карта'],
-  ['auction', '🔨', ['Аукціон', 'Аукцион'], ['Десять лотів: від дрібниць до міфіків', 'Десять лотов: от мелочей до мификов'], 'лот торги молоток'],
+  ['loot', '🧰', ['Випадкова здобич', 'Случайная добыча'], ['Скриня: артефакт, зброя, броня, зілля, кишені, скарб', 'Сундук: артефакт, оружие, броня, зелье, карманы, клад'], 'скриня сундук лут рандом випадковий предмет случайный предмет зілля зелье скарб клад нагорода награда аукціон аукцион'],
   ['wheel', '🎡', ['Колесо Фортуни', 'Колесо Фортуны'], ['Казино', 'Казино'], 'казино ставка золото'],
   ['hilo', '🃏', ['Вище чи нижче', 'Выше или ниже'], ['Казино · карти', 'Казино · карты'], 'казино карти ставка золото'],
   ['blackjack', '🂡', ['Блекджек', 'Блэкджек'], ['Казино · карти', 'Казино · карты'], 'казино очко 21 ставка золото'],
@@ -126,7 +138,7 @@ const tools = [
   ['dungeon', '🎲', ['Спуск у підземелля', 'Спуск в подземелье'], ['Казино · кубики D&D', 'Казино · кубики D&D'], 'казино кубик кості d20 ставка золото'],
 ]
 for (const [id, sym, t, s, x] of tools)
-  put('tool', id === 'gm' ? { sec: 'gm', at: 'worlds' } : id === 'auction' ? { sec: 'auction', at: 'armor' } : { sec: 'casino', at: 'casino', id }, { uk: t[0], ru: t[1] }, { uk: s[0], ru: s[1] }, { uk: x, ru: x }, { sym })
+  put('tool', id === 'gm' ? { sec: 'gm', at: 'worlds' } : id === 'loot' ? { sec: 'loot', at: 'loot' } : { sec: 'casino', at: 'casino', id }, { uk: t[0], ru: t[1] }, { uk: s[0], ru: s[1] }, { uk: x, ru: x }, { sym })
 
 list.forEach((e, i) => {
   e.i = i
@@ -135,7 +147,6 @@ list.forEach((e, i) => {
   e.xs = ` ${fold(`${e.x.uk} ${e.x.ru}`).replace(/[^\p{L}\p{N}]+/gu, ' ')}`
   e.full = [fold(e.t.uk), fold(e.t.ru)]
 })
-export const INDEX = list
 
 // Відстань Дамерау — Левенштейна з межею: скільки одруків між словами
 function typos(a, b, max) {

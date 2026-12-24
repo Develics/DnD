@@ -1,6 +1,6 @@
 // Щоб додати нового бога, скопіюй блок { ... } і заповни його тексти.
 // image: ім’я файла з src/assets/gods без розширення (hover: друга картинка при наведенні).
-// Легенди беруться з src/lore/uk.txt (і ru.txt), тут їх писати не треба.
+// Легенди лежать у src/lore.js, тут їх писати не треба.
 
 export const ui = {
   uk: { title: 'Боги', newTitle: 'Нові боги', close: 'Закрити' },
@@ -69,19 +69,20 @@ export const gods = [
 ]
 
 // Нові боги — окрема карусель під «Богами»
+// pos — яку частину високої картинки показувати: '50% 0%' — верх, '50% 100%' — низ (необов’язково)
 export const newGods = [
-  { id: 'ogreh', name: 'Ogreh', symbol: '🥾', image: 'Ogreh',
+  { id: 'ogreh', name: 'Ogreh', symbol: '🥾', image: 'Ogreh', pos: '50% 0%',
     uk: { role: 'Бог невдачі та кепських збігів' }, ru: { role: 'Бог неудачи и дурных совпадений' } },
-  { id: 'grikk', name: 'Grikk', symbol: '👑', image: 'Grikk',
+  { id: 'grikk', name: 'Grikk', symbol: '👑', image: 'Grikk', pos: '50% 25%',
     uk: { role: 'Бог самозванців і нахабних обманів' }, ru: { role: 'Бог самозванцев и наглых обманов' } },
   { id: 'velma', name: 'Velma', symbol: '🕯️', image: 'Velma',
     uk: { role: 'Богиня мертвих і останніх прохань' }, ru: { role: 'Богиня мёртвых и последних просьб' } },
-  { id: 'vehta', name: 'Vehta', symbol: '🧭', image: 'Vehta',
+  { id: 'vehta', name: 'Vehta', symbol: '🧭', image: 'Vehta', pos: '50% 0%',
     uk: { role: 'Богиня доріг і повернення' }, ru: { role: 'Богиня дорог и возвращения' } },
-  { id: 'tarven', name: 'Tarven', symbol: '🛡️', image: 'Tarven',
+  { id: 'tarven', name: 'Tarven', symbol: '🛡️', image: 'Tarven', pos: '50% 0%',
     uk: { role: 'Бог стійкості й бойового братерства' }, ru: { role: 'Бог стойкости и боевого братства' } },
-  { id: 'azhepshnik', name: 'Azhepshnik', symbol: '🪢', image: 'Azhepshnik',
+  { id: 'azhepshnik', name: 'Azhepshnik', symbol: '🪢', image: 'Azhepshnik', pos: '50% 0%',
     uk: { role: 'Маестро простору' }, ru: { role: 'Маэстро пространства' } },
-  { id: 'vesperea', name: 'Vesperea', symbol: '🍷', image: 'Vesperea',
+  { id: 'vesperea', name: 'Vesperea', symbol: '🍷', image: 'Vesperea', pos: '50% 15%',
     uk: { role: 'Богиня свят і алкоголю' }, ru: { role: 'Богиня празднеств и алкоголя' } },
 ]

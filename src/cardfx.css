@@ -1,7 +1,7 @@
 /* Об’ємні картки (tilt.js) і фольга: міфічні й легендарні речі переливаються */
-.s-grid, .g-track, .p-eggs { perspective: 1500px; }
-button.s-card, button.g-card, button.p-egg { transition: rotate .5s cubic-bezier(.2, .8, .2, 1), border-color .3s, box-shadow .3s, translate .3s; }
-button.s-card.tilt, button.g-card.tilt, button.p-egg.tilt { transition: rotate .12s linear, border-color .3s, box-shadow .3s, translate .3s; will-change: rotate; }
+.s-grid, .g-track { perspective: 1500px; }
+button.s-card, button.g-card { transition: rotate .5s cubic-bezier(.2, .8, .2, 1), border-color .3s, box-shadow .3s, translate .3s; }
+button.s-card.tilt, button.g-card.tilt { transition: rotate .12s linear, border-color .3s, box-shadow .3s, translate .3s; will-change: rotate; }
 
 /* відблиск світла йде за мишкою */
 .glare {
@@ -52,5 +52,5 @@ button.cl-card.s-rar:hover::after { border-color: color-mix(in srgb, var(--accen
 
 @media (prefers-reduced-motion: reduce) {
   .hero h1, .s-card > .g-name::before { animation: none !important; }
-  button.s-card, button.g-card, button.p-egg { transition: none; }
+  button.s-card, button.g-card { transition: none; }
 }

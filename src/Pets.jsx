@@ -1,267 +1,150 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+// Розділ «Питомці»: ліворуч нашийник із жетонами (рід, уміння, порядок), праворуч картки. Сторінка питомця — у PetWindow.jsx, тексти й числа — у petsData.js.
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { EGGS, PETS, UI } from './petsData'
-import { buildPet } from './petsStats'
-import { useDialog } from './useDialog'
-import { ModalTools } from './modalView'
+import { hpOf, MARKS, PETS, UI } from './petsData'
+import PetWindow, { PetIcon } from './PetWindow'
 import { imageMap } from './assetMap'
 import { useOpener } from './openThing'
-import Die3D from './Die3D'
-import SceneCanvas from './SceneCanvas'
-import { hatch, hatchLook } from './hatchScene'
-import { reduced } from './fxKit'
 import './pets.css'
 
-const ROLL_MS = 1150
-// Картинки яєць: src/assets/eggs/<id>.* (white, runic, water, scaly, frozen, azure, crystal, cosmic, demonic, divine)
-const eggFiles = import.meta.glob('./assets/eggs/*', { eager: true, query: '?url', import: 'default' })
-const eggImgs = imageMap(eggFiles)
+// Картинки: src/assets/pets/<id>.webp (або .png, .jpg)
+const pics = imageMap(import.meta.glob('./assets/pets/*', { eager: true, query: '?url', import: 'default' }))
 
-const useLang = () => {
-  const { i18n } = useTranslation()
-  return i18n.language === 'ru' ? 'ru' : 'uk'
+// без картинки питомець у списку не з’являється
+const LIST = PETS.filter((p) => pics[p.id])
+const KINDS = Object.keys(MARKS).filter((k) => LIST.some((p) => p.mark === k))
+const TRAITS = ['evo', 'fl', 'sw', 'cl']
+const has = (p, t) => !t || !!(t === 'evo' ? p.uk.evo : p[t])
+// число, за яким сортуємо: воно ж показується на картці
+const NUM = { hp: hpOf, ac: (p) => p.ac, sp: (p) => Math.max(p.sp, p.fl || 0, p.sw || 0, p.cl || 0) }
+
+// Скільки карток у ряду (так само, як у pets.css)
+const colsFor = (w) => (w > 1240 ? 4 : w > 700 ? 3 : 2)
+const useCols = () => {
+  const [c, setC] = useState(() => colsFor(window.innerWidth))
+  useEffect(() => {
+    const on = () => setC(colsFor(window.innerWidth))
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return c
 }
 
-// Рідкість яйця залежить від кількості стадій; порядок: звичайне, незвичайне, рідкісне, епічне, легендарне, міфічне (найвище)
-const tier = (n) => (n <= 3 ? 'common' : n === 4 ? 'uncommon' : n === 5 ? 'rare' : n <= 7 ? 'epic' : n <= 9 ? 'legendary' : 'mythic')
-
-// Відкрита інформація про питомця: картка характеристик у стилі бестіарію + вибір стадії еволюції
-function PetCard({ pet, l }) {
-  const T = UI[l]
-  const egg = EGGS[pet.egg]
-  const [stage, setStage] = useState(1)
-  const d = buildPet(pet, stage, l)
-
+function Collar({ l, T, kind, trait, order, setKind, setTrait, setOrder }) {
+  const count = (k, t) => LIST.filter((p) => (!k || p.mark === k) && has(p, t)).length
+  const flip = (set, v, now) => () => set(now === v ? '' : v)
   return (
-    <>
-      <h3 className="p-pname">{pet.name[l]}</h3>
-      <p className="g-role">{d.sub}</p>
+    <aside className="p-collar">
+      <svg className="p-buckle" viewBox="0 0 120 46" aria-hidden="true">
+        <rect x="8" y="6" width="104" height="34" rx="11" />
+        <path d="M60 23V46" />
+        <circle cx="60" cy="23" r="5" />
+      </svg>
 
-      <div className="p-stages" role="group" aria-label={T.stage}>
-        <span>{T.stage}</span>
-        {Array.from({ length: egg.n }, (_, i) => (
-          <button key={i} className={stage === i + 1 ? 'on' : ''} aria-pressed={stage === i + 1} onClick={() => setStage(i + 1)}>
-            {i + 1}
+      <h3>{T.kinds}</h3>
+      <div className="p-tags" role="group" aria-label={T.kinds}>
+        {['', ...KINDS].map((k) => (
+          <button key={k} className="p-tag" aria-pressed={kind === k} disabled={!count(k, trait)} onClick={() => setKind(k)}>
+            <i aria-hidden="true"><PetIcon k={k || 'all'} /></i>
+            <span>{k ? MARKS[k][l === 'ru' ? 1 : 0] : T.all}</span>
+            <small>{count(k, trait)}</small>
           </button>
         ))}
       </div>
 
-      <div className="p-scroll">
-        <div className="p-stat">
-          <p><b>{T.ac}</b> {d.ac}</p>
-          <p><b>{T.hp}</b> {d.hp} <span className="p-blue">({d.hd})</span></p>
-          <p><b>{T.speed}</b> {d.speed}</p>
-          <div className="p-abil">
-            {d.abil.map((a) => (
-              <div key={a.k}>
-                <div className="p-ah">{a.label}</div>
-                <div className="p-av">{a.score} ({a.mod})</div>
-              </div>
-            ))}
-          </div>
-          <p><b>{T.skills}</b> <span className="p-blue">{d.skills.join(', ')}</span></p>
-          <p><b>{T.senses}</b> {d.senses}</p>
-          <p><b>{T.langs}</b> {d.langs}</p>
-          <p><b>{T.cr}</b> —</p>
-          <p><b>{T.prof}</b> {d.prof}</p>
-        </div>
-
-        <h4 className="p-sec">{T.attacks}</h4>
-        <p className="p-trait">{d.attack}</p>
-
-        <h4 className="p-sec">{T.actions}</h4>
-        {d.traits.map((t) => (
-          <p key={t.name} className="p-trait">
-            <b>{t.name}.</b> {t.text}
-            {t.fresh && <span className="p-new">{T.fresh}</span>}
-          </p>
+      <h3>{T.can}</h3>
+      <div className="p-studs" role="group" aria-label={T.can}>
+        {TRAITS.map((t) => (
+          <button key={t} aria-pressed={trait === t} disabled={!count(kind, t)} onClick={flip(setTrait, t, trait)}>{T.traits[t]}</button>
         ))}
       </div>
-    </>
-  )
-}
 
-// Вікно яйця: ліворуч список істот і кубик, у центрі відкрита інформація про вибраного питомця
-function EggWindow({ egg, l, onClose, first }) {
-  const T = UI[l]
-  const list = PETS.filter((p) => EGGS[p.egg] === egg)
-  const [pet, setPet] = useState(() => list.find((p) => p.id === first) || null)
-  const [die, setDie] = useState({ n: list.length, id: 0 })
-  const [rolling, setRolling] = useState(false)
-  const [scene, setScene] = useState(null) // вилуплення на весь екран
-  const timers = useRef([])
-  const ref = useRef(null)
-  useDialog(ref, true)
-  const src = eggImgs[egg.id]
-  const look = useMemo(() => hatchLook(egg.color), [egg])
-  // картинка яйця потрібна сцені вже завантаженою
-  const pic = useRef(null)
-  useEffect(() => {
-    if (!src) return
-    const im = new Image()
-    im.src = src
-    im.decode().then(() => (pic.current = im), () => {})
-  }, [src])
-
-  useEffect(() => () => timers.current.forEach(clearTimeout), [])
-
-  const roll = () => {
-    if (rolling) return
-    const n = Math.ceil(Math.random() * list.length)
-    const got = list[n - 1]
-    const id = Date.now()
-    setRolling(true)
-    setDie((d) => ({ n, id: d.id + 1 }))
-    const show = !!pic.current && !reduced()
-    timers.current = [
-      setTimeout(() => {
-        setRolling(false)
-        if (show) setScene({ id, make: hatch(pic.current, egg.id, egg.color, got.name[l]) })
-      }, ROLL_MS + 250),
-      // картка з’являється, поки екран закритий димом
-      setTimeout(() => setPet(got), ROLL_MS + (show ? 850 : 250)),
-    ]
-  }
-
-  return (
-    <motion.div className="g-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div
-        ref={ref}
-        tabIndex={-1}
-        className="g-modal p-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={egg[l].name}
-        initial={{ opacity: 0, y: 40, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.97 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button className="g-close" onClick={onClose} aria-label={T.close}>✕</button>
-        <ModalTools />
-
-        <div className="p-layout">
-          <aside className="p-side">
-            <h3 style={{ color: egg.color }}>{egg[l].name}</h3>
-            <p className="g-role">{egg[l].type} · {T.stagesOf(egg.n)}</p>
-
-            <div className="p-roll">
-              <motion.button className="p-die" onClick={roll} aria-label={T.roll(list.length)} whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }}>
-                <Die3D sides={list.length} value={die.n} rollId={die.id} idle dur={ROLL_MS} room={1.5} />
-              </motion.button>
-              <span className="p-rollcap">{T.roll(list.length)}</span>
-            </div>
-
-            <h4 className="p-sec">{T.canHatch}</h4>
-            <ol className="p-list">
-              {list.map((p, i) => (
-                <li key={p.id}>
-                  <button className={pet && pet.id === p.id ? 'on' : ''} onClick={() => setPet(p)}>
-                    <span className="p-num">{i + 1}</span>
-                    {p.name[l]}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </aside>
-
-          <section className="p-main">
-            {pet ? (
-              <PetCard key={pet.id} pet={pet} l={l} />
-            ) : (
-              <div className="p-empty">
-                <div className="p-egg-img big" style={{ '--egg': egg.color }}>
-                  <span className="p-egg-sym">{egg.sym}</span>
-                  {src && <img src={src} alt="" decoding="async" />}
-                </div>
-                <p className="p-edesc">{egg[l].desc}</p>
-                <p className="p-hint">{T.pickHint}</p>
-              </div>
-            )}
-          </section>
-        </div>
-      </motion.div>
-      {scene && <SceneCanvas key={scene.id} make={scene.make} look={look} />}
-    </motion.div>
+      <h3>{T.order}</h3>
+      <div className="p-studs" role="group" aria-label={T.order}>
+        {Object.keys(T.sorts).map((o) => (
+          <button key={o} aria-pressed={order === o} onClick={flip(setOrder, o, order)}>{T.sorts[o]}</button>
+        ))}
+      </div>
+    </aside>
   )
 }
 
 export default function Pets() {
-  const l = useLang()
+  const { i18n } = useTranslation()
+  const l = i18n.language === 'ru' ? 'ru' : 'uk'
   const T = UI[l]
-  const [egg, setEgg] = useState(null)
-  const [first, setFirst] = useState(null) // питомець, якого відкрили з пошуку
-  useOpener('pets', (t) => {
-    const p = PETS.find((x) => x.id === t.id)
-    setFirst(p ? p.id : null)
-    setEgg(p ? p.egg : EGGS.findIndex((e) => e.id === t.id))
-  })
+  const [kind, setKind] = useState('')
+  const [trait, setTrait] = useState('')
+  const [order, setOrder] = useState('')
+  const [open, setOpen] = useState(false)
+  const [id, setId] = useState(null) // відкритий питомець
+  const box = useRef(null)
+  const limit = useCols() * 2
 
+  const shown = LIST.filter((p) => (!kind || p.mark === kind) && has(p, trait))
+  if (order === 'name') shown.sort((a, b) => a[l].name.localeCompare(b[l].name, l))
+  else if (order) shown.sort((a, b) => NUM[order](b) - NUM[order](a))
+  const canFold = shown.length > limit
+  const visible = open ? shown : shown.slice(0, limit)
+
+  // стрілки у вікні гортають те, що зараз вибрано; відкритого через пошук — увесь список
+  const ring = shown.some((p) => p.id === id) ? shown : LIST
+  const at = ring.findIndex((p) => p.id === id)
+  const pet = ring[at]
+  const near = (d) => ring[(at + d + ring.length) % ring.length]?.id
+  const [prev, next] = pet ? [near(-1), near(1)] : []
+  useOpener('pets', (t) => setId(t.id))
+  const close = useCallback(() => setId(null), [])
+  const go = useCallback((d) => setId(d > 0 ? next : prev), [prev, next])
+
+  // сусідні картинки вантажимо заздалегідь, щоб стрілки перемикали без паузи
   useEffect(() => {
-    if (egg === null) return
-    const onKey = (e) => e.key === 'Escape' && setEgg(null)
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [egg])
+    for (const n of [next, prev]) if (n) new Image().src = pics[n]
+  }, [prev, next])
+
+  const fold = () => {
+    setOpen(!open)
+    if (open) requestAnimationFrame(() => box.current?.scrollIntoView({ behavior: 'instant', block: 'start' }))
+  }
 
   return (
     <section className="about pets" id="pets">
       <h2>{T.pets}</h2>
       <p className="p-intro">{T.intro}</p>
 
-      <div className="p-eggs">
-        {EGGS.map((e, i) => {
-          const src = eggImgs[e.id]
-          const tr = tier(e.n)
-          return (
-            <motion.button
-              key={e.id}
-              className="p-egg"
-              data-tier={tr}
-              style={{ '--egg': e.color, '--i': i }}
-              onClick={() => {
-                setFirst(null)
-                setEgg(i)
-              }}
-              initial={{ opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.6, delay: (i % 5) * 0.08 }}
-              whileHover={{ y: -6, transition: { duration: 0.2, delay: 0 } }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <span className="p-egg-sym">{e.sym}</span>
-              {src && <img src={src} alt="" loading="lazy" decoding="async" />}
-              <span className="p-egg-shade" />
-              <i className="glare" aria-hidden="true" />
-              <span className="p-egg-tier">{T.tiers[tr]}</span>
-              <span className="p-egg-plate">
-                <span className="p-egg-name">{e[l].name}</span>
-                <span className="p-egg-pips" aria-hidden="true">
-                  {Array.from({ length: e.n }, (_, k) => (
-                    <i key={k} style={{ '--k': k }} />
-                  ))}
-                </span>
-                <span className="p-egg-more">
-                  <span className="p-egg-inner">
-                    <span className="p-egg-desc">{e[l].desc}</span>
-                  </span>
-                </span>
-              </span>
-            </motion.button>
-          )
-        })}
+      <div className="p-shelf" ref={box}>
+        <Collar {...{ l, T, kind, trait, order, setKind, setTrait, setOrder }} />
+
+        <div className="p-main">
+          <div className={`s-wrap${canFold && !open ? ' fold' : ''}`}>
+            <ul className="p-grid">
+              {visible.map((p) => (
+                <li key={p.id}>
+                  <button className="p-card" style={{ '--pet': p.c }} aria-haspopup="dialog" onClick={() => setId(p.id)}>
+                    <img src={pics[p.id]} style={{ objectPosition: p.pos, scale: p.zoom, transformOrigin: p.pos }} alt="" loading="lazy" decoding="async" />
+                    <span className="p-mark"><PetIcon k={p.mark} />{MARKS[p.mark][l === 'ru' ? 1 : 0]}</span>
+                    {p[l].evo && <span className="p-mark star" title={T.evo}><PetIcon k="evo" /></span>}
+                    <span className="p-name">
+                      <strong>{p[l].name}</strong>
+                      <span>{NUM[order] ? <>{T[{ hp: 'hp', ac: 'ac', sp: 'speed' }[order]]}: <b>{NUM[order](p)}{order === 'sp' && ` ${T.ft}`}</b></> : p[l].tag}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {canFold && (
+            <button className="s-more" onClick={fold} aria-expanded={open}>
+              <span>{open ? T.less : `${T.more} (${shown.length})`}</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+          )}
+        </div>
       </div>
 
-      {createPortal(
-        <AnimatePresence>
-          {egg !== null && <EggWindow key={`${egg}-${first}`} egg={EGGS[egg]} first={first} l={l} onClose={() => setEgg(null)} />}
-        </AnimatePresence>,
-        document.body
-      )}
+      {createPortal(<AnimatePresence>{pet && <PetWindow pet={pet} src={pics[pet.id]} l={l} onClose={close} onGo={go} />}</AnimatePresence>, document.body)}
     </section>
   )
 }

@@ -24,7 +24,8 @@ const pic = (name) => (name ? imgs[norm(name)] : undefined)
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function GodPic({ name, alt = '', className = '', active = true }) {
+function GodPic({ name, alt = '', className = '', active = true, pos }) {
+  const style = pos && { objectPosition: pos }
   const poster = pic(name)
   const srcs = name ? vids[norm(name)] : undefined
   const ref = useRef(null)
@@ -47,11 +48,12 @@ function GodPic({ name, alt = '', className = '', active = true }) {
   if (!poster && !srcs) return null
   return (
     <>
-      {poster && <img className={className} src={poster} alt={alt} loading="lazy" decoding="async" />}
+      {poster && <img className={className} style={style} src={poster} alt={alt} loading="lazy" decoding="async" />}
       {srcs && (
         <video
           ref={ref}
           className={`g-vid ${className}${on ? ' on' : ''}`}
+          style={style}
           muted
           loop
           playsInline
@@ -206,7 +208,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
           {list.map((g) => (
             <button key={g.id} className="g-card" onClick={() => setSel(g)} onPointerEnter={() => g.hover && setWarm(g.id)}>
               <span className="g-sym">{g.symbol}</span>
-              <GodPic name={g.image} />
+              <GodPic name={g.image} pos={g.pos} />
               {g.hover && <GodPic name={g.hover} className="g-alt" active={warm === g.id} />}
               <span className="g-name">
                 <strong>{g.name}</strong>
@@ -265,7 +267,7 @@ export default function Gods({ list = defaultGods, anchor = 'gods', titleKey = '
                   >
                     <figure className="g-portrait">
                       <span className="g-sym">{sel.symbol}</span>
-                      <GodPic name={sel.image} alt={sel.name} />
+                      <GodPic name={sel.image} alt={sel.name} pos={sel.pos} />
                     </figure>
                     <div className="g-text">
                       <div className="g-head">

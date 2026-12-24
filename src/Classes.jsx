@@ -13,10 +13,8 @@ import LivePic from './LivePic'
 import './classes.css'
 
 // Картинки: src/assets/classes/<id>.* (cultivator, puppeteer, gamer, sealed-soul, primal-beast) і src/assets/races/<id>.* (ancient-vampire).
-// Поки своєї картинки немає, береться намальована заставка з src/assets/art/<id>.webp.
-const art = import.meta.glob('./assets/art/*', { eager: true, query: '?url', import: 'default' })
 const files = import.meta.glob(['./assets/classes/*', './assets/races/*'], { eager: true, query: '?url', import: 'default' })
-const imgs = { ...imageMap(art), ...imageMap(files) }
+const imgs = imageMap(files)
 
 const useLang = () => {
   const { i18n } = useTranslation()
