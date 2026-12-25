@@ -296,7 +296,7 @@ function Items({ items, imgs, id, title, filters }) {
               <motion.div
                 ref={dialogRef}
                 tabIndex={-1}
-                className={`g-modal s-modal${sel.kind === 'robe' ? ' s-tall' : ''}${rar(sel)}`}
+                className={`g-modal s-modal${sel.kind && sel.pos ? ' s-tall' : ''}${rar(sel)}`}
                 role="dialog"
                 aria-modal="true"
                 aria-label={sel[l].name}

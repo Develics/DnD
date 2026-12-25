@@ -151,7 +151,7 @@
 @media (max-width: 520px) { .gm-launch { font-size: 1.25rem; padding-right: 22px; } }
 @media (prefers-reduced-motion: reduce) { .gm-launch::before { animation: none; } .gm-launch, .gm-launch-ico { transition: none; } }
 
-/* Мантії у вікні видно на повен зріст */
+/* Броню з високою картинкою (у неї є pos) у вікні видно на повен зріст */
 @media (min-width: 801px) {
   .s-tall .g-body { grid-template: minmax(0, 1fr) / fit-content(280px) minmax(0, 1fr); }
   .s-tall .g-portrait { aspect-ratio: auto; max-height: 100%; }
