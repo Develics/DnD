@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence } from 'framer-motion'
-import { parseRoom, validCode } from './gmNet'
+import { parseRoom } from './gmNet'
 import { useOpener } from './openThing'
 
 // Вікно «Майстер гри» (арена, бестіарій, персонажі, автопідбір) вантажиться окремо — лише коли його відкривають
@@ -9,15 +9,7 @@ const loadGm = () => import('./GameMaster')
 const GameMaster = lazy(loadGm)
 // Гравець заходить за посиланням ?room=КОД і одразу потрапляє у вікно гравця
 const GmPlayer = lazy(() => import('./GmPlayer'))
-const roomFromUrl = () => {
-  try {
-    const q = new URLSearchParams(window.location.search)
-    const c = q.get('room')
-    return validCode(c) ? { code: c, broker: Math.max(0, Math.min(9, parseInt(q.get('b'), 10) || 0)) } : null
-  } catch {
-    return null
-  }
-}
+const roomFromUrl = () => parseRoom(window.location.href)
 
 const T = {
   uk: { name: 'Майстер гри', sub: 'Арена, монстри, карти локацій і автопідбір', loading: 'Завантаження…', join: 'Є код кімнати?', ph: 'ABCD EFGH', go: 'Увійти', bad: 'У коді 8 літер і цифр. Перевір, чи всі на місці.' },
@@ -85,7 +77,7 @@ export default function GmLauncher({ l }) {
         <AnimatePresence>
           {room && (
             <Suspense key="gp" fallback={<div style={veil} role="status">{t.loading}</div>}>
-              <GmPlayer l={l} code={room.code} broker={room.broker} onClose={leave} />
+              <GmPlayer l={l} code={room.code} onClose={leave} />
             </Suspense>
           )}
           {!room && open && (

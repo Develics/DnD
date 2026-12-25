@@ -71,12 +71,13 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
       lv: R.current.ver,
       dv: R.current.draw.v,
     }
-    if (pl.lv !== R.current.ver) {
-      msg.lib = L.netLib
-      pl.lv = R.current.ver
-    }
+    const lib = pl.lv !== R.current.ver
+    pl.lv = R.current.ver
+    // програма 1.0.0 чекає на картинки разом із картою; новим гравцям карта йде одразу, а картинки слідом
+    if (lib && !pl.v2) msg.lib = L.netLib
     try {
       pl.conn.send(msg)
+      if (lib && pl.v2) pl.conn.send({ t: 'lib', lv: pl.lv, lib: L.netLib })
     } catch {
       // зв’язок урвався, гравець повернеться сам
     }
@@ -129,7 +130,7 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
             }
             return
           }
-          pl = { pid, name: '', ref: null, online: false, conn: null, lv: -1, dv: -1 }
+          pl = { pid, name: '', ref: null, online: false, conn: null, page: '', v2: false, lv: -1, dv: -1, at: 0 }
           Rr.pl.set(pid, pl)
         }
         if (pl.conn && pl.conn !== conn) {
@@ -139,10 +140,19 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
             // уже закрито
           }
         }
+        // Та сама вкладка вітається ще раз (зв’язок моргнув): картинки в неї вже є, вистачить свіжої карти.
+        // Стара програма вітається на кожен відгук Майстра, тож і їй усе спочатку шлемо не частіше, ніж раз на хвилину.
+        const page = d.v === 2 && typeof d.sid === 'string' ? d.sid.split('.')[0] : ''
+        const same = page ? pl.page === page : pl.online && pl.conn === conn && Date.now() - pl.at < 60000
         pl.conn = conn
         pl.online = true
-        pl.lv = -1
-        pl.dv = -1
+        pl.v2 = d.v === 2
+        pl.page = page
+        if (!same) {
+          pl.lv = -1
+          pl.dv = -1
+          pl.at = Date.now()
+        }
         pl.name = cleanName(d.name, '?')
         conn.__pid = pid
         sync()
@@ -166,6 +176,9 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
       else if (d.t === 'redraw') {
         pl.dv = -1
         pushDraw(pl)
+      } else if (d.t === 'relib') {
+        pl.lv = -1
+        push(pl)
       }
     },
     [push, pushDraw, pushMusic, sync]
@@ -207,7 +220,7 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
           if (st === 'starting') setRoom({ code, status: 'starting' })
           else if (st === 'open') {
             remember(code)
-            setRoom({ code, status: 'open', broker: why })
+            setRoom({ code, status: 'open' })
           } else setRoom({ code, status: 'error', err: why })
         },
       })
@@ -251,7 +264,7 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
 export function NetModal({ t, l, room, players, chars, onStart, onStop, onAssign, onKick, copied, onCopy, sites }) {
   const n = t.online
   const [site, setSite] = useState(0)
-  const link = room?.status === 'open' ? roomLink(room.code, room.broker, sites?.[site]?.url) : ''
+  const link = room?.status === 'open' ? roomLink(room.code, sites?.[site]?.url) : ''
   const err = room?.status === 'error' ? (room.err === 'network' ? n.errNet : room.err === 'load' ? n.errLoad : n.errOther) : null
   return (
     <div className="gm-net">

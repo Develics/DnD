@@ -174,7 +174,7 @@ export default function Home({ l, setL, t, say, onOpen, onJoin }) {
             <input id="ap-code" type="text" placeholder="ABCD EFGH" value={code} autoComplete="off" spellCheck="false" aria-label={t.code} aria-invalid={bad} aria-describedby="ap-code-err" onChange={(e) => { setCode(e.target.value); setBad(false) }} />
             <p id="ap-code-err" className="ap-bad" role="alert">{bad && t.badCode}</p>
             <button type="submit" className="ap-btn gold big" disabled={!code.trim()}>{t.enter}</button>
-            {last && <p className="ap-last">{t.last} <button type="button" onClick={() => join({ code: last.code, broker: null })}>{last.code.slice(0, 4)} {last.code.slice(4)}</button></p>}
+            {last && <p className="ap-last">{t.last} <button type="button" onClick={() => join(last)}>{last.code.slice(0, 4)} {last.code.slice(4)}</button></p>}
           </form>
           <footer>
             <span role="group" aria-label={t.lang} className="ap-lang">

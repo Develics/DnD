@@ -146,7 +146,7 @@ export default function App() {
       <Suspense fallback={<div className="ap-veil">{t.loading}</div>}>
         {view.k === 'home' && <Home l={l} setL={setL} t={t} say={say} onOpen={openGame} onJoin={(r) => setView({ k: 'player', ...r })} />}
         {view.k === 'gm' && <GameMaster key={view.id} l={l} onClose={goHome} app={gm} />}
-        {view.k === 'player' && <GmPlayer key={view.code} l={l} code={view.code} broker={view.broker} onClose={goHome} app={pl} />}
+        {view.k === 'player' && <GmPlayer key={view.code} l={l} code={view.code} onClose={goHome} app={pl} />}
       </Suspense>
       {err && <div className="ap-err" role="alert">{t.err}</div>}
       <div className="ap-toast" role="status">{toast && <span>{toast}</span>}</div>

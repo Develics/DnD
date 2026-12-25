@@ -386,7 +386,7 @@ export default function Board({
                 size={live?.type === 'resize' && live.uid === L.uid ? live.size : undefined}
                 single={sel.length === 1 && !canMove}
                 onResizeDown={resizeDown}
-                z={i}
+                z={canMove?.has(L.uid) ? layers.length : i} // свою фішку гравець завжди може взяти, навіть коли на ній стоїть чужа
               />
             )
           })}

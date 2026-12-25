@@ -11,7 +11,7 @@ import Board, { rulerText } from './gmBoard'
 import { zoomAt } from './gmPanels'
 import { npcInfo } from './gmCities'
 import { PEN_SIZES, PenOptions, colorFor } from './gmDraw'
-import { cleanName, joinRoom } from './gmNet'
+import { cleanName, joinRoom, warmUp } from './gmNet'
 import { GuestMusic } from './gmMusic'
 import './gamemaster.css'
 
@@ -39,8 +39,8 @@ const saveMe = (m) => {
   }
 }
 
-// broker: null — відомий лише код кімнати; app — лише в програмі: { home — напис кнопки «додому» }
-export default function GmPlayer({ l, code, broker = 0, onClose, app }) {
+// app — лише в програмі: { home — напис кнопки «додому» }
+export default function GmPlayer({ l, code, onClose, app }) {
   const t = useMemo(() => ({ ...nsUi[l], ...monUi[l], ...gmUi[l] }), [l])
   const p = t.player
   const rootRef = useRef(null)
@@ -51,7 +51,7 @@ export default function GmPlayer({ l, code, broker = 0, onClose, app }) {
   const [draft, setDraft] = useState(me.name || '')
   const [conn, setConn] = useState({ st: 'connecting', why: '' })
   const [snap, setSnap] = useState(null)
-  const [lib, setLib] = useState({ people: [], cpics: {}, uploaded: [], pics: {}, net: false })
+  const [lib, setLib] = useState({ people: [], cpics: {}, uploaded: [], pics: {}, net: false, wait: true }) // wait — картинки ще в дорозі
   const [pend, setPend] = useState({})
   const [gone, setGone] = useState(null) // 'kicked' | 'full'
   const [music, setMusic] = useState(null) // що грає в Майстра
@@ -93,15 +93,31 @@ export default function GmPlayer({ l, code, broker = 0, onClose, app }) {
       setOwn((o) => o.filter((s) => s.k === n.k && !ids.has(s.id)))
       setCut((c) => (c.size ? new Set([...c].filter((id) => ids.has(id))) : c))
     }
-    const room = joinRoom(code, meRef.current.pid, broker, {
-      onState: (st, why) => {
-        setConn({ st, why: why || '' })
-        if (st === 'online') room.send({ t: 'hello', pid: meRef.current.pid, name: meRef.current.name })
-      },
+    // картинки йдуть окремо від карти; якщо вони загубились дорогою, просимо ще раз
+    let libV = -1
+    let wantV = -1
+    let libT = 0
+    const askLib = () => {
+      clearTimeout(libT)
+      if (libV === wantV) return
+      libT = setTimeout(() => {
+        if (!room.busy()) room.send({ t: 'relib' })
+        askLib()
+      }, 8000)
+    }
+    const room = joinRoom(code, meRef.current, {
+      onState: (st, why) => setConn({ st, why: why || '' }),
       onData: (d) => {
         if (!d || typeof d !== 'object') return
         if (d.t === 'state' && Array.isArray(d.layers)) {
-          if (d.lib) setLib(d.lib)
+          if (d.lib) {
+            setLib(d.lib)
+            libV = d.lv
+          }
+          if (wantV !== d.lv) {
+            wantV = d.lv
+            askLib()
+          }
           setSnap(d)
           if (d.dv === drRef.current.v) clearTimeout(askT.current)
           else askDraw(900)
@@ -115,6 +131,9 @@ export default function GmPlayer({ l, code, broker = 0, onClose, app }) {
             }
             return n
           })
+        } else if (d.t === 'lib' && d.lib && typeof d.lib === 'object') {
+          setLib(d.lib)
+          libV = d.lv
         } else if (d.t === 'draw') {
           const cur = drRef.current
           if (Array.isArray(d.full)) setDraw({ k: d.k, v: d.v, list: d.full })
@@ -134,10 +153,13 @@ export default function GmPlayer({ l, code, broker = 0, onClose, app }) {
     link.current = room
     return () => {
       clearTimeout(askT.current)
+      clearTimeout(libT)
       room.close()
       link.current = null
     }
-  }, [code, broker, named])
+  }, [code, named])
+  // поки гравець вводить ім’я, вантажимо модуль зв’язку
+  useEffect(warmUp, [])
 
   const join = (e) => {
     e.preventDefault()
@@ -164,14 +186,16 @@ export default function GmPlayer({ l, code, broker = 0, onClose, app }) {
     (L) => {
       if (L.kind === 'char') {
         const c = byChar.get(L.ref)
-        return c ? { name: c[l].name, src: c.src, emoji: c.symbol, ring: '#d9a441', tc: '#d9a441' } : null
+        if (!c) return lib.wait ? { name: '…', emoji: '🧙', ring: '#d9a441', tc: '#d9a441' } : null
+        return { name: c[l].name, src: c.src, emoji: c.symbol, ring: '#d9a441', tc: '#d9a441' }
       }
       if (L.kind === 'npc') return npcInfo(L.ref, l)
       if (L.kind === 'mark') return { name: L.name || t.layerKinds.mark, emoji: L.icon || '📍', ring: L.color || '#e5483a', tc: L.color || '#e5483a' }
       const m = byId.get(ALIAS[L.ref] || L.ref)
-      return m ? { name: m.name[l], src: m.src, emoji: m.emoji || '👾', img: lib.net ? m.img : null, url: m.custom ? null : suUrl(m), ring: '#c4473a', tc: m.custom ? '#d9a441' : TYPE_COLOR[m.type] } : null
+      if (!m) return lib.wait ? { name: '…', emoji: '👾', ring: '#c4473a', tc: '#c4473a' } : null
+      return { name: m.name[l], src: m.src, emoji: m.emoji || '👾', img: lib.net ? m.img : null, url: m.custom ? null : suUrl(m), ring: '#c4473a', tc: m.custom ? '#d9a441' : TYPE_COLOR[m.type] }
     },
-    [byChar, byId, l, lib.net, t]
+    [byChar, byId, l, lib.net, lib.wait, t]
   )
 
   const world = snap?.world || 'sun'
@@ -259,7 +283,7 @@ export default function GmPlayer({ l, code, broker = 0, onClose, app }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const status = gone ? (gone === 'full' ? p.full : p.kicked) : conn.st === 'online' ? (snap ? p.online : p.wait) : conn.why === 'nohost' ? p.nohost : conn.why === 'network' ? p.noServer : conn.st === 'connecting' ? p.connecting : p.offline
+  const status = gone ? (gone === 'full' ? p.full : p.kicked) : conn.st === 'online' ? (snap ? p.online : p.wait) : conn.why === 'nohost' ? p.nohost : conn.why === 'network' ? p.noServer : conn.why === 'load' ? p.reload : conn.st === 'connecting' ? p.connecting : p.offline
   const live = !gone && conn.st === 'online'
   const takenBy = (ref) => roster.find((r) => r.ref === ref && r.pid !== me.pid)
   const placed = new Set(layers.filter((x) => x.kind === 'char').map((x) => x.ref))
