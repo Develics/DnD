@@ -247,9 +247,11 @@ export function useRoomHost({ scene, world, cfg, netLib, isChar, onMove, strokes
 }
 
 // Вікно «Онлайн-кімната»
-export function NetModal({ t, l, room, players, chars, onStart, onStop, onAssign, onKick, copied, onCopy }) {
+// sites — адреси сайту на вибір (лише в програмі): [{ name, url }]
+export function NetModal({ t, l, room, players, chars, onStart, onStop, onAssign, onKick, copied, onCopy, sites }) {
   const n = t.online
-  const link = room?.status === 'open' ? roomLink(room.code, room.broker) : ''
+  const [site, setSite] = useState(0)
+  const link = room?.status === 'open' ? roomLink(room.code, room.broker, sites?.[site]?.url) : ''
   const err = room?.status === 'error' ? (room.err === 'network' ? n.errNet : room.err === 'load' ? n.errLoad : n.errOther) : null
   return (
     <div className="gm-net">
@@ -268,12 +270,24 @@ export function NetModal({ t, l, room, players, chars, onStart, onStop, onAssign
       )}
       {room?.status === 'open' && (
         <>
+          <div className="gm-net-l">{n.code}</div>
+          <button className="gm-net-big" onClick={() => onCopy(room.code)} title={n.copy}>
+            {room.code.slice(0, 4)} {room.code.slice(4)}
+            <small>{copied === room.code ? n.copied : n.copy}</small>
+          </button>
+          <p className="gm-net-keep">{n.how}</p>
           <label className="gm-net-l" htmlFor="gm-net-link">{n.link}</label>
+          {sites && (
+            <span className="gm-net-sites" role="group" aria-label={n.link}>
+              {sites.map((s, i) => (
+                <button key={s.url} className="gm-obtn" aria-pressed={site === i} onClick={() => setSite(i)}>{s.name}</button>
+              ))}
+            </span>
+          )}
           <div className="gm-net-link">
             <input id="gm-net-link" type="text" readOnly value={link} onFocus={(e) => e.target.select()} />
-            <button className="gm-btn" onClick={() => onCopy(link)}>{copied ? n.copied : n.copy}</button>
+            <button className="gm-btn" onClick={() => onCopy(link)}>{copied === link ? n.copied : n.copy}</button>
           </div>
-          <div className="gm-net-code">{n.code}: <b>{room.code}</b></div>
           <div className="gm-net-l">{n.players} · {players.filter((p) => p.online).length}/{players.length}</div>
           {players.length === 0 && <p className="gm-net-none">{n.none}</p>}
           <ul className="gm-net-list">

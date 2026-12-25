@@ -53,6 +53,9 @@
 .gm-docname { flex: 1; min-width: 0; padding: 0 12px; overflow: hidden; text-overflow: ellipsis; text-align: center; color: #8a8a8a; font-size: 12px; pointer-events: none; white-space: nowrap; }
 .gm-x { margin-left: auto; width: 46px; height: 100%; background: none; border: 0; color: #cfcfcf; font-size: 14px; transition: background .15s; }
 .gm-x:hover { background: #c42b1c; color: #fff; }
+/* лише в програмі: повернутись до списку ігор */
+.gm-home { flex: none; height: 100%; padding: 0 12px; background: none; border: 0; color: #ffcf5a !important; font-size: 12.5px !important; }
+.gm-home:hover { background: #4a4a4a; }
 
 /* ───── Рядок параметрів ───── */
 .gm-options {
@@ -589,7 +592,10 @@
 .gm-net-link { display: flex; gap: 6px; }
 .gm-net-link input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; background: #1d1d1d; border: 1px solid #111; border-radius: 3px; color: #ffe08a; font-size: 12px; }
 .gm-net-link .gm-btn { flex: none; height: 30px; }
-.gm-net-code { color: var(--tx2); } .gm-net-code b { color: #ffe08a; letter-spacing: .18em; font-size: 14px; }
+.gm-net-big { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; height: 52px; background: #1d1d1d; border: 1px solid #111; border-radius: 4px; color: #ffe08a !important; font: 700 24px ui-monospace, Consolas, monospace !important; letter-spacing: .12em; }
+.gm-net-big:hover { background: #262626; }
+.gm-net-big small { color: var(--tx2); font: 400 11.5px 'Segoe UI', system-ui, sans-serif; letter-spacing: 0; }
+.gm-net-sites { display: flex; gap: 6px; }
 .gm-net-wait { animation: gm-pulse 1.2s ease-in-out infinite alternate; }
 .gm-net-err { color: #ff9a8f !important; }
 .gm-net-none, .gm-net-keep { color: var(--tx2) !important; font-size: 11.5px; }

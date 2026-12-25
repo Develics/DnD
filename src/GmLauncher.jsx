@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence } from 'framer-motion'
-import { validCode } from './gmNet'
+import { parseRoom, validCode } from './gmNet'
 import { useOpener } from './openThing'
 
 // Вікно «Майстер гри» (арена, бестіарій, персонажі, автопідбір) вантажиться окремо — лише коли його відкривають
@@ -20,8 +20,8 @@ const roomFromUrl = () => {
 }
 
 const T = {
-  uk: { name: 'Майстер гри', sub: 'Арена, монстри, карти локацій і автопідбір', loading: 'Завантаження…' },
-  ru: { name: 'Мастер игры', sub: 'Арена, монстры, карты локаций и автоподбор', loading: 'Загрузка…' },
+  uk: { name: 'Майстер гри', sub: 'Арена, монстри, карти локацій і автопідбір', loading: 'Завантаження…', join: 'Є код кімнати?', ph: 'ABCD EFGH', go: 'Увійти', bad: 'У коді 8 літер і цифр. Перевір, чи всі на місці.' },
+  ru: { name: 'Мастер игры', sub: 'Арена, монстры, карты локаций и автоподбор', loading: 'Загрузка…', join: 'Есть код комнаты?', ph: 'ABCD EFGH', go: 'Войти', bad: 'В коде 8 букв и цифр. Проверь, все ли на месте.' },
 }
 
 // Поки вікно вантажиться, показуємо порожній екран із тими самими кольорами (стилі вікна ще не підвантажені)
@@ -33,6 +33,9 @@ const veil = {
 export default function GmLauncher({ l }) {
   const [open, setOpen] = useState(false)
   const [room, setRoom] = useState(roomFromUrl)
+  const [game, setGame] = useState(0) // номер відкритої гри: новий номер відкриває вікно Майстра заново
+  const [code, setCode] = useState('')
+  const [bad, setBad] = useState(false)
   useOpener('gm', () => setOpen(true))
   const leave = () => {
     setRoom(null)
@@ -46,6 +49,15 @@ export default function GmLauncher({ l }) {
     }
   }
   const t = T[l]
+  const enter = (e) => {
+    e.preventDefault()
+    const r = parseRoom(code)
+    setBad(!r)
+    if (r) {
+      setCode('')
+      setRoom(r)
+    }
+  }
   return (
     <>
       <div className="gm-launch-wrap">
@@ -62,6 +74,12 @@ export default function GmLauncher({ l }) {
             <small>{t.sub}</small>
           </span>
         </button>
+        <form className="gm-code" onSubmit={enter}>
+          <label htmlFor="gm-code">{t.join}</label>
+          <input id="gm-code" type="text" value={code} placeholder={t.ph} autoComplete="off" autoCapitalize="characters" spellCheck="false" aria-invalid={bad} aria-describedby="gm-code-err" onChange={(e) => { setCode(e.target.value); setBad(false) }} />
+          <button type="submit" disabled={!code.trim()}>{t.go}</button>
+          <span id="gm-code-err" role="alert">{bad && t.bad}</span>
+        </form>
       </div>
       {createPortal(
         <AnimatePresence>
@@ -72,7 +90,7 @@ export default function GmLauncher({ l }) {
           )}
           {!room && open && (
             <Suspense key="gm" fallback={<div style={veil} role="status">{t.loading}</div>}>
-              <GameMaster l={l} onClose={() => setOpen(false)} />
+              <GameMaster key={game} l={l} onClose={() => setOpen(false)} onReload={() => setGame((n) => n + 1)} />
             </Suspense>
           )}
         </AnimatePresence>,

@@ -16,8 +16,20 @@ const loadMqtt = () => import('mqtt').then((m) => m.default || m)
 const topic = (code, k) => `dnd-tavern/${code}/${k}`
 const rid = () => Math.random().toString(36).slice(2, 8)
 
-export const roomLink = (code, broker = 0) => {
-  const u = new URL(window.location.href)
+// Код кімнати з того, що ввів гравець: сам код (можна з пробілами й малими літерами) або ціле посилання.
+// broker: null означає «невідомо, на якому сервері», тоді joinRoom обійде всі.
+export const parseRoom = (text) => {
+  const s = String(text || '').trim()
+  const m = /[?&]room=([A-Za-z0-9]{8})/.exec(s)
+  const code = (m ? m[1] : s.replace(/[\s-]/g, '')).toUpperCase()
+  if (!validCode(code)) return null
+  const b = m && /[?&]b=(\d)/.exec(s)
+  return { code, broker: m ? Number(b?.[1] || 0) : null }
+}
+
+// base — адреса сайту для гравців (у програмі своєї адреси немає, тож її передають)
+export const roomLink = (code, broker = 0, base) => {
+  const u = new URL(base || window.location.href)
   u.search = `?room=${code}${broker ? `&b=${broker}` : ''}`
   u.hash = ''
   return u.toString()
@@ -201,25 +213,40 @@ export function hostRoom(code, { onState, onConn }) {
 }
 
 // ───────────── Гравець ─────────────
-// pid — постійний id гравця; start — номер сервера з посилання.
+// pid — постійний id гравця; start — номер сервера з посилання або null, коли відомий лише код:
+// тоді по черзі питаємо всі сервери, доки не знайдемо Майстра.
 // onState('connecting' | 'online' | 'offline', причина), onData(повідомлення). Сам перепідключається.
 export function joinRoom(code, pid, start, { onState, onData }) {
   let link = null
   let dead = false
   let hostTimer = 0
+  let hunt = start == null
+  let tour = 0 // номер спроби: відповіді від покинутого сервера не слухаємо
   onState('connecting')
   const will = JSON.stringify({ t: 'bye', pid })
-  connectAny(
+  const open = (from) => {
+   const my = ++tour
+   connectAny(
     () => ({ clientId: `p-${rid()}${rid()}`, will: { topic: topic(code, 'up'), payload: will, qos: 0 } }),
-    start || 0,
-    (c) => {
-      if (dead) return c.end(true)
+    from,
+    (c, idx) => {
+      if (dead || my !== tour) return c.end(true)
       const dec = decoder()
       let hostUp = false
+      const next = () => {
+        const old = link
+        link = null
+        open(idx + 1)
+        old?.stop()
+      }
       const hostIs = (on) => {
+        if (my !== tour) return
         clearTimeout(hostTimer)
         hostUp = on
-        if (on) onState('online')
+        if (on) {
+          hunt = false
+          onState('online')
+        } else if (hunt) next()
         else onState('offline', 'nohost')
       }
       c.on('message', (t, buf) => {
@@ -230,7 +257,7 @@ export function joinRoom(code, pid, start, { onState, onData }) {
           return
         }
         const m = dec(s)
-        if (!m) return
+        if (!m || my !== tour) return
         if (t.endsWith('/all')) {
           if (m.t === 'host-up') hostIs(true)
           return
@@ -239,21 +266,29 @@ export function joinRoom(code, pid, start, { onState, onData }) {
       })
       c.on('close', () => {
         hostUp = false
-        if (!dead) onState('offline', 'closed')
+        if (!dead && my === tour) onState('offline', 'closed')
       })
       c.subscribe([topic(code, 'status'), topic(code, 'all'), topic(code, `to/${pid}`)], () => {
+        if (dead || my !== tour) return
         onState('connecting', 'host')
-        hostTimer = setTimeout(() => !hostUp && onState('offline', 'nohost'), 6000)
+        clearTimeout(hostTimer)
+        hostTimer = setTimeout(() => {
+          if (hostUp || dead || my !== tour) return
+          if (hunt) next()
+          else onState('offline', 'nohost')
+        }, hunt ? 3500 : 6000)
       })
       c.on('connect', () => {
-        if (!hostUp) onState('connecting', 'host')
+        if (!hostUp && my === tour) onState('connecting', 'host')
       })
     },
-    () => !dead && onState('offline', 'network')
-  ).then((l) => {
-    link = l
-    if (dead) l.stop()
-  })
+    () => !dead && my === tour && onState('offline', 'network')
+   ).then((l) => {
+    if (dead || my !== tour) l.stop()
+    else link = l
+   })
+  }
+  open(start || 0)
   return {
     send(msg) {
       if (link?.client) publish(link.client, topic(code, 'up'), { ...msg, pid })

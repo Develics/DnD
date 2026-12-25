@@ -128,7 +128,18 @@
 .s-stack { position: relative; }
 .s-stack > .s-world { display: block; width: 100%; }
 
-.gm-launch-wrap { display: flex; justify-content: center; margin: 44px 0 4px; }
+.gm-launch-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: 44px 0 4px; }
+/* Вхід у кімнату за кодом */
+.gm-code { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; font: 400 1.15rem 'Cormorant Garamond', serif; color: var(--muted); }
+.gm-code input { width: 10.5em; height: 42px; padding: 0 12px; text-align: center; text-transform: uppercase; letter-spacing: .12em; font: 400 1.1rem 'Forum', serif; color: var(--gold); background: #0a0612; border: 1px solid #d9a44166; border-radius: 9px; }
+.gm-code input::placeholder { color: #ffffff3d; }
+.gm-code input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gm-code input[aria-invalid='true'] { border-color: #ff7a6a; }
+.gm-code button { height: 42px; padding: 0 20px; font: 400 1.1rem 'Forum', serif; color: var(--gold); cursor: pointer; background: none; border: 1px solid var(--gold); border-radius: 9px; }
+.gm-code button:hover:enabled, .gm-code button:focus-visible { color: #14100a; background: var(--gold); }
+.gm-code button:disabled { opacity: .45; cursor: default; }
+.gm-code [role='alert'] { flex-basis: 100%; text-align: center; color: #ffb0a4; }
+.gm-code [role='alert']:empty { display: none; }
 .gm-launch {
   position: relative; display: inline-flex; align-items: center; gap: 16px; padding: 14px 34px 14px 22px; overflow: hidden; cursor: pointer;
   font: 400 1.5rem 'Forum', serif; letter-spacing: .06em; color: var(--parchment);

@@ -144,6 +144,12 @@ export const DEFAULT_UI = {
   pdraw: true, // чи можуть гравці малювати олівцем
 }
 
+// Де лежить гра. На сайті це сховище браузера; програма підставляє сюди своє (файли на диску): { read(), write(дані) }
+let backend = null
+export const setStoreBackend = (b) => {
+  backend = b
+}
+
 const readJson = (key) => {
   try {
     const d = JSON.parse(localStorage.getItem(key))
@@ -215,10 +221,11 @@ export function sanitizeScene(sceneIn, world = 'sun') {
   return { loc: typeof sc.loc === 'string' && sc.loc ? sc.loc : DEFAULT_LOC[world], layers }
 }
 
-export function readStore() {
-  const d = readJson(STORE)
-  const v1 = d ? null : readJson(STORE_V1)
-  const old = d || v1 ? null : migrate()
+export function readStore(given) {
+  const own = given || backend
+  const d = given || (backend ? backend.read() : readJson(STORE))
+  const v1 = d || own ? null : readJson(STORE_V1)
+  const old = d || v1 || own ? null : migrate()
   const legacy = v1?.scene ? splitLegacy(v1.scene) : null
   const src = d || v1 || {}
   const libIn = src.lib || old?.lib || {}
@@ -244,11 +251,32 @@ export function readStore() {
 }
 
 export const writeStore = (data) => {
+  if (backend) {
+    backend.write(data)
+    return true
+  }
   try {
     localStorage.setItem(STORE, JSON.stringify(data))
+    return true
   } catch {
-    // сховище повне або недоступне
+    return false // сховище повне або недоступне
   }
+}
+
+// ───────────── Файл гри (*.tavern) ─────────────
+// Уся гра одним файлом: обидві карти, малюнки, свої персонажі й картинки, рівні. Однаковий для сайту і для програми.
+export const packGame = (data, name) => ({ app: 'dnd-tavern', v: 1, name, saved: new Date().toISOString(), data })
+export function unpackGame(text) {
+  const f = JSON.parse(text)
+  if (f?.app !== 'dnd-tavern' || !f.data || typeof f.data !== 'object') throw new Error('not a game file')
+  return { name: typeof f.name === 'string' ? f.name.slice(0, 60) : '', data: readStore(f.data) }
+}
+export const download = (text, name) => {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
 
 export { BOARD_W, BOARD_H, CELL, COLS, ROWS }

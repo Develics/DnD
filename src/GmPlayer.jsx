@@ -39,7 +39,8 @@ const saveMe = (m) => {
   }
 }
 
-export default function GmPlayer({ l, code, broker = 0, onClose }) {
+// broker: null — відомий лише код кімнати; app — лише в програмі: { home — напис кнопки «додому» }
+export default function GmPlayer({ l, code, broker = 0, onClose, app }) {
   const t = useMemo(() => ({ ...nsUi[l], ...monUi[l], ...gmUi[l] }), [l])
   const p = t.player
   const rootRef = useRef(null)
@@ -241,8 +242,9 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
   useEffect(() => {
     const onKey = (e) => {
       if (/INPUT|SELECT|TEXTAREA/.test(e.target?.tagName || '') && e.target.type !== 'checkbox') return
-      if (e.key === 'Escape') onClose()
-      else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
+      if (e.key === 'Escape') {
+        if (!app) onClose()
+      } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
         e.preventDefault()
         undoMine()
       } else if (!e.ctrlKey && !e.metaKey) {
@@ -279,9 +281,10 @@ export default function GmPlayer({ l, code, broker = 0, onClose }) {
     >
       <header className="gm-title">
         <span className="gm-logo" aria-hidden="true"><i />Мг</span>
+        {app && <button className="gm-home" onClick={onClose}>⌂ {app.home}</button>}
         <span className="gm-docname">{p.title} — {p.room} {code}</span>
         <span className={`gm-pstat${live ? ' on' : ''}`} role="status"><i />{status}</span>
-        <button className="gm-x" onClick={onClose} aria-label={p.leave} title={`${p.leave} (Esc)`}>✕</button>
+        {!app && <button className="gm-x" onClick={onClose} aria-label={p.leave} title={`${p.leave} (Esc)`}>✕</button>}
       </header>
 
       <div className="gm-options">

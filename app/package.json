@@ -1,0 +1,43 @@
+{
+  "name": "tavern-game-master",
+  "productName": "Майстер гри",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Майстер гри — програма для Таверни Пригод",
+  "author": "Develics",
+  "main": "main.cjs",
+  "scripts": {
+    "web": "vite build",
+    "start": "vite build && electron .",
+    "installer": "vite build && electron-builder --win --x64 --dir && node installer.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/forum": "^5.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "resedit": "^3.1.1"
+  },
+  "build": {
+    "appId": "ua.tavern.gamemaster",
+    "productName": "GameMaster",
+    "directories": {
+      "output": "dist/pack"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icon.png",
+      "dist/web/**"
+    ],
+    "electronLanguages": [
+      "uk",
+      "ru",
+      "en-US"
+    ],
+    "win": {
+      "target": "dir",
+      "signAndEditExecutable": false
+    }
+  }
+}

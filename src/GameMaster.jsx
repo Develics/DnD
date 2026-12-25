@@ -4,7 +4,7 @@ import { characters, nsUi } from './nineSunsData'
 import { ALIAS, TYPE_COLOR, monUi, suUrl } from './monstersData'
 import { useDialog } from './useDialog'
 import { LOCATIONS, LOC_BY_ID, gmUi, COLS, ROWS, BOARD_W, BOARD_H, MARKS, MARK_ICONS, FT, clamp } from './gmData'
-import { BASE, FILE_MONSTERS, charImgs, idForName, keyOf, pretty, toThumb, sizeFor, uid, readStore, writeStore, sanitizeScene, splitLegacy, emptyScene, WORLDS } from './gmShared'
+import { BASE, FILE_MONSTERS, charImgs, idForName, keyOf, pretty, toThumb, sizeFor, uid, readStore, writeStore, sanitizeScene, splitLegacy, emptyScene, packGame, unpackGame, download, WORLDS } from './gmShared'
 import { SunEmblem, WeaveEmblem } from './gmArt'
 import Board, { Rulers, rulerText } from './gmBoard'
 import { useRoomHost, NetModal } from './gmOnline'
@@ -130,7 +130,9 @@ function MenuBar({ menus, open, setOpen }) {
   )
 }
 
-export default function GameMaster({ l, onClose }) {
+// onReload — відкрити вікно заново з іншою грою (після «Відкрити гру з файлу»).
+// app — лише в програмі: { name — назва гри, file — пункти меню «Файл», sites — адреси сайту для гравців }.
+export default function GameMaster({ l, onClose, onReload, app }) {
   const t = useMemo(() => ({ ...nsUi[l], ...monUi[l], ...gmUi[l] }), [l])
   const rootRef = useRef(null)
   useDialog(rootRef, true)
@@ -185,6 +187,8 @@ export default function GameMaster({ l, onClose }) {
   const rulerBtn = useRef(null)
   const flyT = useRef(0)
   const openRef = useRef(null)
+  const gameRef = useRef(null)
+  const swap = useRef(null) // гра з файлу, на яку зараз міняємо поточну
   const toastT = useRef(0)
 
   const world = ui.world
@@ -300,11 +304,11 @@ export default function GameMaster({ l, onClose }) {
   )
   const mu = useGmMusic()
   const net = useRoomHost({ scene, world, cfg: netCfg, netLib, isChar, onMove: onNetMove, strokes, dkey, onDraw: onNetDraw, onUndraw: onNetUndraw, music: mu.net })
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState('')
   const copyLink = useCallback((text) => {
     navigator.clipboard?.writeText(text).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
+      setCopied(text)
+      setTimeout(() => setCopied(''), 1800)
     }, () => {})
   }, [])
 
@@ -315,7 +319,7 @@ export default function GameMaster({ l, onClose }) {
     const id = setTimeout(() => writeStore(latest.current), 400)
     return () => clearTimeout(id)
   }, [hists, draws, lib, lvls, ui])
-  useEffect(() => () => writeStore(latest.current), [])
+  useEffect(() => () => writeStore(swap.current || latest.current), [])
 
   // ───── полотно ─────
   const setView = useCallback((v, user) => {
@@ -694,6 +698,26 @@ export default function GameMaster({ l, onClose }) {
       .catch(() => showToast(t.toast.badFile))
   }
 
+  // ───── уся гра одним файлом ─────
+  const saveGame = () => {
+    download(JSON.stringify(packGame(latest.current, app?.name || t.game.file)), `${t.game.file}.tavern`)
+    showToast(t.game.saved)
+  }
+  const openGame = (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    f.text()
+      .then((txt) => {
+        const g = unpackGame(txt)
+        if (!window.confirm(t.game.ask)) return
+        if (!writeStore(g.data)) return showToast(t.game.big)
+        swap.current = g.data
+        onReload()
+      })
+      .catch(() => showToast(t.game.bad))
+  }
+
   // ───── клавіатура ─────
   useEffect(() => {
     const onKey = (e) => {
@@ -707,7 +731,7 @@ export default function GameMaster({ l, onClose }) {
         if (menu) setMenu(null)
         else if (modal) setModal(null)
         else if (S.current.sel.length) setSelRaw([])
-        else onClose()
+        else if (!app) onClose()
         e.preventDefault()
         return
       }
@@ -765,7 +789,7 @@ export default function GameMaster({ l, onClose }) {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keyup', onUp)
     }
-  }, [menu, modal, onClose, undo, redo, undoStroke, dupSel, delSel, selectKind, fitView, zoom100, zoomBy, setUi])
+  }, [menu, modal, onClose, app, undo, redo, undoStroke, dupSel, delSel, selectKind, fitView, zoom100, zoomBy, setUi])
 
   // ───── меню ─────
   const has = selV.length > 0
@@ -775,13 +799,18 @@ export default function GameMaster({ l, onClose }) {
   const m = t.m
   const menus = [
     { id: 'file', label: t.menus.file, items: [
+      ...(app ? [...app.file, { sep: true }] : [
+        { label: t.game.open, act: () => gameRef.current?.click() },
+        { label: t.game.save, act: saveGame },
+        { sep: true },
+      ]),
       { label: m.new, sc: '', act: newScene },
       { label: m.open, act: () => openRef.current?.click() },
       { label: m.save, act: saveScene },
       { sep: true },
       { label: `🌐  ${t.online.menu}`, on: !!net.room, act: () => setModal('net') },
       { sep: true },
-      { label: m.exit, sc: 'Esc', act: onClose },
+      ...(app ? app.exit : [{ label: m.exit, sc: 'Esc', act: onClose }]),
     ] },
     { id: 'edit', label: t.menus.edit, items: [
       { label: m.undo, sc: 'Ctrl+Z', dis: hist.pos === 0, act: undo },
@@ -873,9 +902,10 @@ export default function GameMaster({ l, onClose }) {
 
       <header className="gm-title">
         <span className="gm-logo" aria-hidden="true"><i />Мг</span>
+        {app && <button className="gm-home" onClick={onClose}>⌂ {app.home}</button>}
         <MenuBar menus={menus} open={menu} setOpen={setMenu} />
-        <span className="gm-docname">{t.title} — {worldName} @ {Math.round(view.z * 100)}%</span>
-        <button className="gm-x" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`}>✕</button>
+        <span className="gm-docname">{app?.name || t.title} — {worldName} @ {Math.round(view.z * 100)}%</span>
+        {!app && <button className="gm-x" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`}>✕</button>}
       </header>
 
       <div className="gm-options">
@@ -1160,6 +1190,7 @@ export default function GameMaster({ l, onClose }) {
         </span>
       </footer>
 
+      <input ref={gameRef} type="file" accept=".tavern,application/json,.json" hidden onChange={openGame} />
       <input ref={openRef} type="file" accept="application/json,.json" hidden onChange={openScene} />
 
       <AnimatePresence>
@@ -1179,7 +1210,7 @@ export default function GameMaster({ l, onClose }) {
                 <button onClick={() => setModal(null)} aria-label={t.close}>✕</button>
               </header>
               {modal === 'net' ? (
-                <NetModal t={t} l={l} room={net.room} players={net.players} chars={chars} onStart={net.start} onStop={() => { net.stop(); showToast(t.online.toastOff) }} onAssign={net.assign} onKick={net.kick} copied={copied} onCopy={copyLink} />
+                <NetModal t={t} l={l} room={net.room} players={net.players} chars={chars} onStart={net.start} onStop={() => { net.stop(); showToast(t.online.toastOff) }} onAssign={net.assign} onKick={net.kick} copied={copied} onCopy={copyLink} sites={app?.sites} />
               ) : modal === 'keys' ? (
                 <dl className="gm-keys">
                   {t.keys.map(([k, v]) => (
